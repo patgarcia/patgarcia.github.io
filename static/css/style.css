@@ -518,6 +518,7 @@ section#portfolio{
   min-width: 85px;
   border-radius: 0 0 0 20px;
   text-align: left;
+  z-index: 9999;
 }
 
 /*=============
@@ -616,6 +617,9 @@ section#portfolio{
   }
   main section:first-of-type {
     max-width: 85%;
+  }
+  #mouse-coordinates-hud{
+    opacity: 0;
   }
 }
 
