@@ -1,0 +1,276 @@
+/* The room: one hue, set by stone.js from whichever facet faces the viewer.
+   Lightness and chroma stay fixed per theme, so contrast holds at every hue. */
+:root {
+  --h: 210;
+  --room: oklch(0.87 0.095 var(--h));
+  --glow: oklch(0.955 0.045 var(--h));
+  --ink: oklch(0.24 0.07 var(--h));
+  --ink-soft: oklch(0.36 0.075 var(--h));
+  --display: "Anybody", "Arial Black", sans-serif;
+  --text: "Schibsted Grotesk", "Helvetica Neue", sans-serif;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --room: oklch(0.2 0.065 var(--h));
+  --glow: oklch(0.36 0.105 var(--h));
+  --ink: oklch(0.96 0.025 var(--h));
+  --ink-soft: oklch(0.86 0.05 var(--h));
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--room);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 400 1.125rem/1.55 var(--text);
+  overflow-x: clip;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 42%), var(--glow), var(--room) 62vmax);
+}
+
+h1, h2, h3, p, ul { margin: 0; }
+a { color: inherit; text-underline-offset: 0.2em; }
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.skip {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  z-index: 10;
+  padding: 0.6rem 1rem;
+  background: var(--ink);
+  color: var(--room);
+  transform: translate(-50%, -200%);
+}
+.skip:focus { transform: translate(-50%, 0); }
+
+/* Layers: wordmark, then stone, then everything readable. */
+#stone {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+#stone.over { cursor: pointer; }
+#stone.dragging { cursor: grabbing; }
+
+#tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  padding: 0.35rem 0.75rem;
+  background: var(--ink);
+  color: var(--glow);
+  font-weight: 600;
+  font-size: 1rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem var(--gutter);
+  font-weight: 600;
+  pointer-events: none;
+}
+.bar a, .bar button { pointer-events: auto; }
+.bar a { text-decoration: none; padding: 0.5rem 0; }
+.bar a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.bar nav { display: flex; align-items: center; gap: clamp(0.9rem, 2.4vw, 2rem); }
+.bar button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -11px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+[data-theme="dark"] .bar svg { transform: scaleX(-1); }
+
+main { pointer-events: none; }
+.copy, .intro, .how, .pin p, footer { position: relative; z-index: 2; }
+main a, main button, .copy p, .copy h2, .copy h3 { pointer-events: auto; }
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.5rem 0.7rem 1.15rem;
+  border: 0;
+  background: var(--ink);
+  color: var(--glow);
+  font: 600 1.0625rem/1.4 var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  /* one corner cut, like the stone */
+  clip-path: polygon(0 0, calc(100% - 0.85rem) 0, 100% 0.85rem, 100% 100%, 0 100%);
+  transition: clip-path 0.25s;
+}
+.button:hover { clip-path: polygon(0 0, 100% 0, 100% 0, 100% 100%, 0 100%); }
+.button:focus-visible { clip-path: none; }
+[data-theme="dark"] .button { color: var(--room); }
+
+/* Hero */
+.hero {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 100svh;
+  min-height: 34rem;
+  padding: 5rem var(--gutter) 26vh;
+}
+.intro { max-width: 17rem; font-size: 1.3125rem; line-height: 1.4; }
+.how { max-width: 16rem; }
+.how .button { margin-top: 1.25rem; }
+
+h1 {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 0;
+  font: 800 11vw/0.8 var(--display);
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+  padding-bottom: 0.24em;
+}
+.syl { font-stretch: 100%; }
+h1 i { font-style: normal; font-weight: 400; }
+
+/* The unfolding */
+.net { height: 380svh; }
+.pin {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  height: 100svh;
+  padding: 0 var(--gutter) clamp(1.5rem, 5vh, 3.5rem);
+}
+.pin p {
+  max-width: 44rem;
+  font-size: clamp(1.125rem, 1.7vw, 1.5rem);
+  line-height: 1.4;
+  text-wrap: pretty;
+  opacity: var(--open, 1);
+}
+
+/* Projects, about, contact: words left, stone right */
+.project, .about, .contact {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 105svh;
+  padding: 6rem var(--gutter);
+}
+.copy { width: min(44%, 38rem); opacity: var(--seen, 1); }
+.copy > * + * { margin-top: 1.25rem; }
+
+h2, h3 {
+  font-family: var(--display);
+  font-stretch: 115%;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+h3, .contact h2 { font-size: clamp(2.25rem, 4.6vw, 4.75rem); line-height: 0.98; }
+.about h2 { font-size: clamp(1.75rem, 3.1vw, 3.1rem); line-height: 1.08; }
+.lead { font-size: clamp(1.25rem, 1.7vw, 1.5rem); line-height: 1.35; font-weight: 600; text-wrap: balance; }
+.copy p { max-width: 34rem; text-wrap: pretty; }
+.made { color: var(--ink-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; padding-top: 0.5rem; }
+
+.lives { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 0; list-style: none; }
+.life {
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 600 1.125rem/1.4 var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+.life:hover, .life[aria-pressed="true"] { text-decoration-thickness: 4px; }
+
+footer { position: absolute; left: var(--gutter); bottom: 1.5rem; color: var(--ink-soft); font-size: 1rem; }
+
+/* Screenshots only appear in the text when there is no stone to show them. */
+.flat-image { display: none; width: 100%; height: auto; }
+.no-stone .flat-image { display: block; }
+.no-stone #stone, .no-stone .how, .no-stone .net, .no-stone .lives { display: none; }
+.no-stone .bar { position: absolute; }
+.no-stone .copy { width: min(100%, 44rem); }
+.no-stone .project { min-height: 0; padding-block: 3rem; }
+
+/* Portrait: stone on top, words below */
+@media (max-aspect-ratio: 1/1) {
+  .hero { flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 0; padding-bottom: 0; }
+  .intro { max-width: 24rem; font-size: 1.1875rem; }
+  .how { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--word, 37vw) + 1.5rem); max-width: 26rem; font-size: 1rem; }
+  .how .button { margin-top: 0.75rem; }
+  h1 { font-size: 18.5vw; line-height: 0.86; padding-bottom: 0.2em; }
+  .half { display: block; }
+  .half:first-child > i:last-child { display: none; }
+
+  .project, .about, .contact { align-items: flex-end; min-height: 115svh; padding-block: 0 5svh; }
+  .copy { width: 100%; max-width: 38rem; }
+  .copy > * + * { margin-top: 0.8rem; }
+  .copy p { font-size: 1.0625rem; line-height: 1.45; }
+  .copy .lead { font-size: 1.1875rem; line-height: 1.3; }
+  .contact { padding-bottom: 14svh; min-height: 100svh; }
+  .lives { gap: 0 1.25rem; }
+  .life { font-size: 1.0625rem; padding: 0.3rem 0; }
+  .about h2 { font-size: 1.5rem; }
+}
+
+@media (max-width: 26rem) {
+  .bar { font-size: 1rem; }
+  .bar .name { font-size: 0; }
+  .bar .name::after { content: "Patricio"; font-size: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .button { transition: none; }
+}

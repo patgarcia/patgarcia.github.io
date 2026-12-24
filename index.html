@@ -1,467 +1,245 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-stone">
 
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>mul·ti·fac·et·ed</title>
-	<!--   Google Fonts   -->
-	<link rel="preconnect" href="https://fonts.gstatic.com">
-	<link href="https://fonts.googleapis.com/css2?family=Cabin&family=Merriweather+Sans&display=swap" rel="stylesheet">
-	<!--   Local Style   -->
-	<link rel="stylesheet" href="static/css/style.css">
-	<!--  Third Party and Local JS -->
-	<script src="./static/js/two.min.js"></script>
+	<title>mul·ti·fac·et·ed | Patricio Garcia</title>
+	<meta name="description" content="Patricio Garcia's portfolio is a stone with twenty faces. Turn it, unfold it, and look inside.">
+	<link rel="canonical" href="https://patricio.work/">
+
+	<script>
+		// Runs before first paint so the page never flashes the wrong theme.
+		(function () {
+			var saved = null;
+			try { saved = localStorage.getItem("theme"); } catch (e) {}
+			var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+			document.documentElement.dataset.theme = dark ? "dark" : "light";
+			document.documentElement.classList.remove("no-stone");
+		})();
+	</script>
+
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="./static/css/site.css">
+
 	<link rel="apple-touch-icon" sizes="180x180" href="./static/img/favicon/apple-touch-icon.png">
 	<link rel="icon" type="image/png" sizes="32x32" href="./static/img/favicon/favicon-32x32.png">
 	<link rel="icon" type="image/png" sizes="16x16" href="./static/img/favicon/favicon-16x16.png">
 	<link rel="manifest" href="./static/img/favicon/site.webmanifest">
-	<!-- Open graph metatags-->
-	<!--Insert OG Markup -->
-	<meta property='og:title' content='mul·ti·fac·et·ed | Patricios Web Portfolio' />
-	<meta property='og:image' content='https://patgarcia.github.io/static/img/tessellate_website_preview_image.png' />
-	<meta property='og:description'
-		content='An art installation and web portfolio, mul·ti·fac·et·ed is intended to be an enjoyable exploratory experience.' />
-	<meta property='og:url' content='https://patgarcia.github.io/' />
 
-	<!--Insert Twitter Card Markup -->
-	<meta name="twitter:card" content="summary_large_image" />
-	<meta name="twitter:site" content="@pat31415" />
-	<meta name="twitter:domain" content="https://patgarcia.github.io/" />
-	<meta name="twitter:title" content="mul·ti·fac·et·ed | Patricio's Web Portfolio" />
-	<meta name="twitter:description"
-		content="An art installation and web portfolio, mul·ti·fac·et·ed is intended to be an enjoyable exploratory experience." />
-		<!-- Google tag (gtag.js) -->
-		<script
-		async
-		src="https://www.googletagmanager.com/gtag/js?id=G-YP4KL5MER3"
-	></script>
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="mul·ti·fac·et·ed | Patricio Garcia">
+	<meta property="og:description" content="Patricio Garcia's portfolio is a stone with twenty faces. Turn it, unfold it, and look inside.">
+	<meta property="og:image" content="https://patricio.work/static/img/social_preview.jpg">
+	<meta property="og:url" content="https://patricio.work/">
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:site" content="@pat31415">
+
+	<!-- Google tag (gtag.js) -->
+	<script async src="https://www.googletagmanager.com/gtag/js?id=G-YP4KL5MER3"></script>
 	<script>
 		window.dataLayer = window.dataLayer || [];
-		function gtag() {
-			dataLayer.push(arguments);
-		}
+		function gtag() { dataLayer.push(arguments); }
 		gtag("js", new Date());
-
 		gtag("config", "G-YP4KL5MER3");
 	</script>
 </head>
 
 <body>
-	<header>
-		<div id="mode-switch"><span id="switcher"></span></div>
-		<input type="checkbox" name="mode" id="mode-checkbox" checked>
-		<h1>mul·ti·fac·et·ed</h1>
-		<nav>
-			<ul>
-				<li onclick="scrollToObject(this)" data-href="about">about</li>
-				<li onclick="scrollToObject(this)" data-href="portfolio">projects</li>
-				<li onclick="scrollToObject(this)" data-href="contact">contact</li>
-			</ul>
+	<a class="skip" href="#portfolio">Skip to projects</a>
+	<canvas id="stone" aria-hidden="true"></canvas>
+	<div id="tip" aria-hidden="true"></div>
+
+	<header class="bar">
+		<a class="name" href="#top">Patricio Garcia</a>
+		<nav aria-label="Main">
+			<a href="#portfolio">Projects</a>
+			<a href="#about">About</a>
+			<a href="#contact">Contact</a>
+			<button type="button" id="theme" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 2v20l-9-5V7z" fill="currentColor"/></svg></button>
+		</nav>
 	</header>
+
 	<main>
-		<!-- <img class="avatar mode-tag" src="static/img/avatar_light_new.jpg" data-light="static/img/avatar_light_new.jpg"
-			data-dark="static/img/avatar_dark.jpg"> -->
-			<spline-viewer url="https://prod.spline.design/08i3nUNCm3DE7yi4/scene.splinecode" background="rgba(255,255,255,0)" style="cursor: grab; height: max(max(40vw, 40vh), 666px)"></spline-viewer>
-		<section>
-			<!-- <img id="swipe-hint" src="static/img/swipe_sideways.png" style="position: absolute; left: calc(50vw - 100px);" /> -->
-			<h2>Hello. I'm Patricio.</h2>
-			<h4>Frontend leaning fullstack developer</h4>
-			<p>I'm a passionate problem-solver with a deep love for geometry, a knack for drone
-				flying. I also enjoy riding eletric vehicles of all kind. </p>
-			<p>I use this site to share <b onclick="scrollToObject(this)" data-href="portfolio"
-					style="text-decoration: underline; font-weight: 100; color: var(--color-6)">my fun side projects</b>, but my design
-				intention is for it be an enjoyable digital art installation. </p>
-
-			<!-- <p>I also write small format articles explaining code or sharing dev tips you can find at <a href="https://medium.com/zbytes">zbytes</a> on Medium.</p> -->
-			<!-- <h3>❉</h3> -->
-			<!-- Onclick assummes createTessellate factory has been called and assigned to var tess, from tessellate.js -->
-			<button onclick="tess.destroyTessellate()" style="cursor: pointer">recreate background</button>
-		</section>
-		<section id="about" class="inver-color">
-			<div class="content">
-				<img class="mode-tag" src="static/img/tessellate_light.png" data-light="static/img/tessellate_light.png"
-					data-dark="static/img/tessellate_dark.png">
-				<h2>What's mul·ti·fac·et·ed?</h2>
-
-				<p>It is a conceptual representation that pays homage to the multi-dimensional nature of reality
-					The end goal is to use the tessellate background in an interactive way to share the different facets of my own multi-dimensionality.
-				</p>
-				<!-- <p>Multifaceted is both, my portfolio and a web art installation. As an art piece it aims to represent the
-					multi-dimensional nature of people. It leverages an interactive tessellate as a discovery tool to explore the
-					different facets of myself.</p> -->
-				<button style="margin-bottom: 20px;" class="tessellate-button" onclick="interactiveTessellate()">interactive
-					tessellate ⚙︎</button>
-				<code>version 0.1.0 -- downloadable image</code>
+		<section class="hero" id="top" data-scene="hero">
+			<p class="intro">I'm Patricio, a frontend-leaning fullstack developer who loves geometry, drones and anything electric you can ride.</p>
+			<div class="how">
+				<p>Every face of this stone is something I made or something I love. Turn it, or pick a face to look closer.</p>
+				<button type="button" class="button" id="recut">Recut the stone</button>
 			</div>
-			<hr>
-			<div class="content">
-				<h2 class="aboutme">about me</h2>
-				<h3>My first priority in life is cultivating self-awareness, <br />my second one is playing.</h3>
-				<p class="aboutme">					
-					Play has taken many forms for me, building and flying my own drones, 3D printing, riding electrical vehicles of all sorts; but 
-					when it comes to the day-to-day, having fun with product development and code is where it's at for me.
-				</p>
-				<!-- <p class="aboutme">The story of how I chose web development as a career is a long and winded one, but in short,
-					my first digital love was 3D design until I stumbled upon a powerful web design workflow, back in 2005.
-					Combined, the story and the workflow, took me through a beautiful journey where I got to either study, work
-					directly in, or be exposed to:</p> -->
-				<!-- <ul>
-					<li>Industry research and competition analysis</li>
-					<li>Art direction and Graphic Design</li>
-					<li>Photography production and post-production</li>
-					<li>Video production and post-production</li>
-					<li>Magazine production and printing</li>
-					<li>Usablity studies and heuristics</li>
-					<li>Data science</li>
-					<li>UI and UX Design</li>
-					<li>SEO</li>
-					<li>Front-end Development</li>
-					<li>Entrepreneurship</li>
-					<li>3D Animation and printing</li>
-				</ul>
-				<p>Arriving to my final destination, <b style="color: var(--color-5)">code</b>.</p> -->
+			<h1 aria-label="Multifaceted"><span aria-hidden="true" class="word"><span class="half"><span class="syl">mul</span><i>·</i><span class="syl">ti</span><i>·</i></span><span class="half"><span class="syl">fac</span><i>·</i><span class="syl">et</span><i>·</i><span class="syl">ed</span></span></span></h1>
+		</section>
+
+		<section class="net" data-scene="net" aria-label="What multifaceted means">
+			<div class="pin">
+				<p>Open a solid along its edges and it lies flat as a tessellation. This one has twenty faces: thirteen projects, and seven glimpses of the life around them.</p>
 			</div>
 		</section>
-		<!-- TODO: Use section below to create filters for tessellate when used to navigate aspects of my life -->
-		<!-- <section id="portfolio">
-            <h2>Portfolio</h2>
 
-            <p>
-                I believe that each skill, interest, and loved one shapes each facet of our personality. I've broke down my facets in six categories as follows:
-                </p>
-                <h4>Skills</h4>
-    
-                <h4>Interests</h4>
-    
-                <h4>Hobbies</h4>
-    
-                <h4>Personal</h4>
-    
-                <h4>Leisure</h4>
-    
-                <h4>Transcendental</h4>
-
-
-        </section> -->
-		<section id="portfolio">
-			<!-- <img class="mode-tag" style="width: 200px;" src="./static/img/shapes_light.png" data-light="./static/img/shapes_light.png" data-dark="./static/img/shapes_dark.png" alt="portfolio briefcase" > -->
-			<!-- <span style="font-size: 7rem; line-height: 8rem;">💼</span> -->
-			<div class="content">
-				<h2>Projects</h2>
-
-				<!-- <div id="threejs" style="width:100%; height: 200px; background:red;"></div> -->
-
-				<p>
-					Fun side projects as a Javascript, Typescript and Python developer.
-				</p>
-				<div class="projects">
-
-					<div class="project">
-						<img onclick='window.location = "https://apps.apple.com/us/app/project-mw/id6480415754"' src="./static/img/projects/pmw3d.webp" alt="Project Memory War iOS app" />
-						<h3>Project MW iOS app<code style="font-size: 1rem"></code></h3>
-						<h4>Puzzle game with an FPS shooter twist for iOS</h4>
-						<p>My project memory war game published in the app store.
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> C#</li>
-								<li><b>Framework:</b>  Unity </li>
-								<li><b>Release:</b>  iOS</li>
-							</ul>
-							<button onclick='window.location = "https://apps.apple.com/us/app/project-mw/id6480415754"'>Visit app store</button>
-						</div>
+		<section id="portfolio" aria-labelledby="projects-title">
+			<h2 id="projects-title" class="visually-hidden">Projects</h2>
+				<article class="project" id="pmw3d" data-facet="./static/img/projects/pmw3d.webp">
+					<div class="copy">
+						<h3>Project MW for iOS</h3>
+						<p class="lead">A memory puzzle with a first-person-shooter twist</p>
+						<img class="flat-image" src="./static/img/projects/pmw3d.webp" alt="Screenshot of Project MW for iOS" loading="lazy">
+						<p>My memory war game, published on the App Store.</p>
+						<p class="made">Made with C# and Unity.</p>
+						<p class="actions"><a class="button" href="https://apps.apple.com/us/app/project-mw/id6480415754">Get it on the App Store</a></p>
 					</div>
-
-					<div class="project">
-						<img onclick='window.location = "https://patricio.work/cards/"' src="./static/img/projects/cards-island.webp" alt="Elegant islands banner" />
-						<h3>Elegant Islands and Cards<code style="font-size: 1rem"></code></h3>
-						<h4>Series of implementations of excellent UI design</h4>
-						<p>A curated collection of minimalist UI islands and cards. Designed with precision and brought to life through thoughtful animations, each piece embodies elegance and clarity. Built with TypeScript and Tailwind CSS.
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Typescript</li>
-								<li><b>UI Library:</b> React</li>
-								<li><b>CSS Framework:</b>  Tailwind </li>
-								<li><b>App platform:</b>  Github pages </li>
-							</ul>
-							<button onclick='window.location = "https://patricio.work/cards/"'>Enter minimalism</button>
-						</div>
+				</article>
+				<article class="project" id="cards-island" data-facet="./static/img/projects/cards-island.webp">
+					<div class="copy">
+						<h3>Elegant Islands and Cards</h3>
+						<p class="lead">A series of small, carefully made interfaces</p>
+						<img class="flat-image" src="./static/img/projects/cards-island.webp" alt="Screenshot of Elegant Islands and Cards" loading="lazy">
+						<p>A curated collection of minimalist UI islands and cards, brought to life through thoughtful animation.</p>
+						<p class="made">Made with TypeScript, React and Tailwind CSS.</p>
+						<p class="actions"><a class="button" href="https://patricio.work/cards/">See the collection</a></p>
 					</div>
-	
-					<div class="project">
-						<img onclick='window.location = "https://patricio.work/checklist/"' src="./static/img/projects/checklist.webp" alt="Elegant islands banner" />
-						<h3>Simple checklist<code style="font-size: 1rem"></code></h3>
-						<h4>Sometimes you just need something simple.</h4>
-						<p>Persist data between tabs and save your progess with localStorage. At time I just want something really
-							basic to jot a 5 item checklist
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Typescript</li>
-								<li><b>UI Library:</b> React</li>
-								<li><b>App platform:</b>  Github pages </li>
-							</ul>
-							<button onclick='window.location = "https://patricio.work/checklist/"'>Accomplish stuff</button>
-						</div>
+				</article>
+				<article class="project" id="checklist" data-facet="./static/img/projects/checklist.webp">
+					<div class="copy">
+						<h3>Simple Checklist</h3>
+						<p class="lead">Sometimes you just need something simple</p>
+						<img class="flat-image" src="./static/img/projects/checklist.webp" alt="Screenshot of Simple Checklist" loading="lazy">
+						<p>I wanted something really basic to jot down a three-item list. It keeps your tasks in sync between tabs and saves your progress with localStorage.</p>
+						<p class="made">Made with TypeScript and React.</p>
+						<p class="actions"><a class="button" href="https://patricio.work/checklist/">Start a list</a></p>
 					</div>
-	
-					<div class="project">
-						<img onclick='window.location = "https://patricio.work/databrush"' src="./static/img/projects/databrush.webp" alt="Elegant islands banner" />
-						<h3>Data Brush<code style="font-size: 1rem"></code></h3>
-						<h4>On-demand point datasets painted with ease.</h4>
-						<p>Tool that allows you to draw data sets that would be labor intensive to code,
-							select your radius and sample size and draw strokes to generate non-trivial data points.
-							Then just download your data set with corresponding class label.
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Typescript</li>
-								<li><b>UI Library:</b> React</li>
-								<li><b>UI Tools:</b> Material UI</li>
-								<li><b>State Management:</b> React-Redux</li>
-								<li><b>App platform:</b>  Github pages </li>
-							</ul>
-							<button onclick='window.location = "https://patricio.work/databrush"'>Paint data!</button>
-						</div>
+				</article>
+				<article class="project" id="databrush" data-facet="./static/img/projects/databrush.webp">
+					<div class="copy">
+						<h3>Data Brush</h3>
+						<p class="lead">Paint the dataset you need</p>
+						<img class="flat-image" src="./static/img/projects/databrush.webp" alt="Screenshot of Data Brush" loading="lazy">
+						<p>Draw datasets that would be labor intensive to code. Pick a radius and a sample size, paint strokes of points, then download them with their class labels.</p>
+						<p class="made">Made with TypeScript, React, Redux and Material UI.</p>
+						<p class="actions"><a class="button" href="https://patricio.work/databrush">Paint some data</a></p>
 					</div>
-	
-					<div class="project">
-						<img onclick='window.location = "https://poki.com/en/g/project-memory-war"' src="./static/img/projects/memorywar3d.webp" alt="Elegant islands banner" />
-						<h3>Project Memory War 3D DEMO<code style="font-size: 1rem"></code></h3>
-						<h4>Memory game built in Unity with a twist.</h4>
-						<p>Building on the memory game concept this 3D version is loaded with effects
-							and a First Person Shooter twist that provides high speed fun
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Framework:</b> Unity</li>
-								<li><b>Sockets:</b> Photon Engine</li>
-								<li><b>Platform:</b> POKI</li>
-							</ul>
-							<button onclick='window.location = "https://poki.com/en/g/project-memory-war"'>Play demo!</button>
-						</div>
+				</article>
+				<article class="project" id="memorywar3d" data-facet="./static/img/projects/memorywar3d.webp">
+					<div class="copy">
+						<h3>Project Memory War 3D</h3>
+						<p class="lead">The memory game, rebuilt in Unity</p>
+						<img class="flat-image" src="./static/img/projects/memorywar3d.webp" alt="Screenshot of Project Memory War 3D" loading="lazy">
+						<p>The playable demo that took the memory game into 3D, loaded with effects and a first-person-shooter twist for high-speed fun.</p>
+						<p class="made">Made with Unity and Photon Engine, on Poki.</p>
+						<p class="actions"><a class="button" href="https://poki.com/en/g/project-memory-war">Play the demo</a></p>
 					</div>
-	
-					
-					<div class="project">
-						<img onclick='window.location = "https://project.mw/"' src="./static/img/projects/memorywarweb.webp" alt="Elegant islands banner" />
-						<h3>Project MW<code style="font-size: 1rem"></code></h3>
-						<h4>Realtime memory game using AI technology and websockets.</h4>
-						<p>Very reactive memory game using webworkers, react-redux, web-sockets, AI and a lot of love. Users can generate
-							profile avatars using Stable Diffusion or OpenAI's DALL-E
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Javascript</li>
-								<li><b>UI Library:</b> React ⚛</li>
-								<li><b>UI Tools:</b> Material UI</li>
-								<li><b>State Management:</b> React-Redux</li>
-								<li><b>Real-time:</b> Websockets - Socket I/O</li>
-								<li><b>Concurrency:</b> Webworkers</li>
-								<li><b>Database:</b>Mongo Atlas & Redis</li>
-								<li><b>Generative AI:</b> Stable diffussion & OpenAI's DALL-E</li>
-								<li><b>App platform:</b>  Digital Ocean & Heroku </li>
-							</ul>
-							<button onclick='window.location = "https://project.mw/"'>Let's Play</button>
-						</div>
+				</article>
+				<article class="project" id="memorywarweb" data-facet="./static/img/projects/memorywarweb.webp">
+					<div class="copy">
+						<h3>Project MW</h3>
+						<p class="lead">A realtime memory game for the web</p>
+						<img class="flat-image" src="./static/img/projects/memorywarweb.webp" alt="Screenshot of Project MW" loading="lazy">
+						<p>A very reactive memory game made with web workers, websockets, AI and a lot of love. Players generate their own avatars with Stable Diffusion or DALL-E.</p>
+						<p class="made">Made with JavaScript, React, Redux, Socket.IO, MongoDB and Redis.</p>
+						<p class="actions"><a class="button" href="https://project.mw/">Play in the browser</a></p>
 					</div>
-					
-					<div class="project">
-						<img onclick='window.location = "https://patricio.work/mandala/"' src="./static/img/projects/mandala.webp" alt="Elegant islands banner" />
-						<h3>Mandala <code style="font-size: 1rem"></code></h3>
-						<h4>Create mandalas an other symmetical based imagery.</h4>
-						<p>This was a quick fun exploration of the HTML canvas during a flight. The goal was to create something
-							that would allow me to paint mandalas for fun
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Javascript / HTML / CSS</li>
-								<li><b>App platform:</b> Github pages</li>
-							</ul>
-							<button onclick='window.location = "https://patricio.work/mandala/"'>Paint a mandala</button>
-						</div>
+				</article>
+				<article class="project" id="mandala" data-facet="./static/img/projects/mandala.webp">
+					<div class="copy">
+						<h3>Mandala</h3>
+						<p class="lead">Symmetry you can draw with</p>
+						<img class="flat-image" src="./static/img/projects/mandala.webp" alt="Screenshot of Mandala" loading="lazy">
+						<p>A quick, fun exploration of the HTML canvas, made during a flight. I wanted something that would let me paint mandalas for fun.</p>
+						<p class="made">Made with JavaScript, HTML and CSS.</p>
+						<p class="actions"><a class="button" href="https://patricio.work/mandala/">Paint a mandala</a></p>
 					</div>
-	
-					<div class="project">
-						<img onclick='window.location = "https://2019.pylatam.org/en/full-schedule/"' src="./static/img/projects/pylatam-intro.webp" alt="Elegant islands banner" />
-						<h3>PYLATAM <code style="font-size: 1rem"></code></h3>
-						<h4>Conference website for Pycon in Latin America.</h4>
-						<p>This web application allowed us to represent the conference with clean aesthetics, a speaker submission feature that
-							made it easy gather many talk proposals, and a schedule that allowed participants to effectively find their way around.
-							All these led to a sold-out event.
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Python / Javascript</li>
-								<li><b>Framework:</b> Django</li>
-								<li><b>App platform:</b> Divio Cloud</li>
-							</ul>
-							<button onclick='window.location = "https://2019.pylatam.org/en/full-schedule/"'>Visit conference site</button>
-						</div>
+				</article>
+				<article class="project" id="pylatam-intro" data-facet="./static/img/projects/pylatam-intro.webp">
+					<div class="copy">
+						<h3>PyLatam</h3>
+						<p class="lead">The website for PyCon Latin America 2019</p>
+						<img class="flat-image" src="./static/img/projects/pylatam-intro.webp" alt="Screenshot of PyLatam" loading="lazy">
+						<p>Talk submissions that made it easy to gather proposals, and a schedule that helped people find their way around. The event sold out.</p>
+						<p class="made">Made with Python, Django and JavaScript.</p>
+						<p class="actions"><a class="button" href="https://2019.pylatam.org/en/full-schedule/">Visit the conference site</a></p>
 					</div>
-	
-					<div class="project">
-						<img onclick='window.location = "https://patricio.work/pattern_maker/"' src="./static/img/projects/pattern-maker.webp" alt="Elegant islands banner" />
-						<h3>Pattern Maker <code style="font-size: 1rem"></code></h3>
-						<h4>Create and animate patterns using sliders.</h4>
-						<p>This responsive web application is a fun experiment on pattern design via a simple UI (using sliders).
-							Coded in vanilla Javascript
-							it leverages query paramenters to support the sharing feature of both, pattern designs and animations. The
-							animation
-							sharing feature employs an encoding logic using a range of the UTF-16 code units.
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Javascript</li>
-								<li><b>App platform:</b> Github pages</li>
-							</ul>
-							<button onclick='window.location = "https://patricio.work/pattern_maker/"'>Design Something</button>
-						</div>
+				</article>
+				<article class="project" id="pattern-maker" data-facet="./static/img/projects/pattern-maker.webp">
+					<div class="copy">
+						<h3>Pattern Maker</h3>
+						<p class="lead">Design and animate patterns with sliders</p>
+						<img class="flat-image" src="./static/img/projects/pattern-maker.webp" alt="Screenshot of Pattern Maker" loading="lazy">
+						<p>An experiment in pattern design through a very simple interface. Whole designs and animations are shared inside the URL, using an encoding built on a range of UTF-16 code units.</p>
+						<p class="made">Made with vanilla JavaScript.</p>
+						<p class="actions"><a class="button" href="https://patricio.work/pattern_maker/">Design a pattern</a></p>
 					</div>
-					
-					<div class="project">
-						<img onclick='window.location = "https://wordle.patricio.work/"' src="./static/img/projects/wordle-search.webp" alt="Elegant islands banner" />
-						<h3>Wordle Search<code style="font-size: 1rem"></code></h3>
-						<h4>Filter worlde solution space interactively.</h4>
-						<p>React app that filters <code>12,947</code> elements in realtime. Just start typing and it routes the input 
-							 to the main text fields, no need to tap on the element to <code>focus</code>  on it.
-							 This application is fully responsive down to <code>250</code> pixels.
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Javascript</li>
-								<li><b>UI Library:</b> React ⚛</li>
-								<li><b>App platform:</b> Heroku</li>
-							</ul>
-							<button onclick='window.location = "https://wordle.patricio.work/"'>Search Wordle Solutions</button>
-						</div>
+				</article>
+				<article class="project" id="wordle-search" data-facet="./static/img/projects/wordle-search.webp">
+					<div class="copy">
+						<h3>Wordle Search</h3>
+						<p class="lead">Filter every Wordle solution as you type</p>
+						<img class="flat-image" src="./static/img/projects/wordle-search.webp" alt="Screenshot of Wordle Search" loading="lazy">
+						<p>It filters 12,947 words in real time. Just start typing and your letters land in the right place, on screens as narrow as 250 pixels.</p>
+						<p class="made">Made with JavaScript and React.</p>
+						<p class="actions"><a class="button" href="https://wordle.patricio.work/">Search solutions</a></p>
 					</div>
-	
-	
-	
-	<!-- 				<div class="project">
-						<h3>Leftovers <code style="font-size: 1rem">-- Work in progress</code></h3>
-						<h4>Web app to fight food waste with an AI twist.</h4>
-						<p>Take a picture of your leftovers and track them overtime, or make them public
-							to share them with others. The posting workflow includes a machine learning model to predict the type of
-							dish being uploaded.</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Python, Javascript</li>
-								<li><b>Machine Learning:</b> Tensorflow JS</li>
-								<li><b>UI Library:</b> React ⚛</li>
-								<li><b>Web Framework:</b> Django</li>
-								<li><b>API Toolkit:</b> Django REST Framework</li>
-								<li><b>Database:</b> PostgreSQL</li>
-								<li><b>App platform:</b> Heroku</li>
-							</ul>
-							<button onclick='window.location = "https://www.leftovers.love/"'>Live site</button>
-						</div>
-					</div> -->
-					<div class="project">
-						<img onclick='window.location = "https://allthefeelz.app/"' src="./static/img/projects/allthefeelz.webp" alt="Elegant islands banner" />
+				</article>
+				<article class="project" id="allthefeelz" data-facet="./static/img/projects/allthefeelz.webp">
+					<div class="copy">
 						<h3>All The Feelz</h3>
-						<h4>Emotion wheel web app</h4>
-						<p>In 1980 Robert Plutchik proposed a psychoevolutionary classification approach for general emotional
-							responses. This web app is a way to levereage that theory to classify and record how you feel overtime.</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Python, Javascript</li>
-								<li><b>UI Library:</b> Vue</li>
-								<li><b>Web Framework:</b> Django</li>
-								<li><b>Database:</b> PostgreSQL</li>
-								<li><b>App platform:</b> Divio Cloud</li>
-							</ul>
-							<button onclick='window.location = "https://allthefeelz.app/"'>Track your emotions</button>
-						</div>
+						<p class="lead">An emotion wheel you can spin</p>
+						<img class="flat-image" src="./static/img/projects/allthefeelz.webp" alt="Screenshot of All The Feelz" loading="lazy">
+						<p>In 1980 Robert Plutchik proposed a way of classifying our emotional responses. This app uses his theory to help you name how you feel and record it over time.</p>
+						<p class="made">Made with Python, Django, Vue and PostgreSQL.</p>
+						<p class="actions"><a class="button" href="https://allthefeelz.app/">Track your emotions</a></p>
 					</div>
-					<div class="project">
-						<img onclick='window.location = "https://synesthesia.patricio.work/"' src="./static/img/projects/synesthesia.webp" alt="Elegant islands banner" />
-						<h3>Synesthsesia</h3>
-						<h4>Art installation to emulate synesthesia</h4>
-						<p>An art gallery featuring an art installation component to emulate a synesthetic experience of hearing
-							color. Future work will include more elaborate synth transformations and better styling.</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Javascript</li>
-								<li><b>UI Library:</b> React ⚛</li>
-								<li><b>API:</b> The Metropolitan Art Museum API</li>
-								<li><b>App platform:</b> Heroku</li>
-							</ul>
-							<button onclick='window.location = "https://github.com/patgarcia/synesthesia"'>Github Repo</button>
-							<button onclick='window.location = "https://synesthesia.patricio.work/"'>Hear color</button>
-						</div>
+				</article>
+				<article class="project" id="synesthesia" data-facet="./static/img/projects/synesthesia.webp">
+					<div class="copy">
+						<h3>Synesthesia</h3>
+						<p class="lead">Hear color</p>
+						<img class="flat-image" src="./static/img/projects/synesthesia.webp" alt="Screenshot of Synesthesia" loading="lazy">
+						<p>An art gallery with an installation inside it that emulates the synesthetic experience of hearing color, with works from the Metropolitan Museum of Art's API.</p>
+						<p class="made">Made with JavaScript and React.</p>
+						<p class="actions"><a class="button" href="https://synesthesia.patricio.work/">Hear color</a><a class="button" href="https://github.com/patgarcia/synesthesia">Read the code</a></p>
 					</div>
-					<div class="project">
-						<img onclick='window.location = "https://patgarcia.github.io/dom-invaders/"' src="./static/img/projects/space-invaders.webp" alt="Elegant islands banner" />
+				</article>
+				<article class="project" id="space-invaders" data-facet="./static/img/projects/space-invaders.webp">
+					<div class="copy">
 						<h3>DOM Invaders</h3>
-						<h4>Space invaders emulator using Vanilla JS.</h4>
-						<p>This project is purely written in HTML, CSS and Vanilla JS. The only assets used is a font. I wrote a
-							python script to create the game sprites. It takes as an input a reference image and outputs the
-							corresponding CSS code. <br /><code
-								style="font-size: 1rem; line-height: 1.2rem;">** mouse or crown wheel to move the ship, click or tap to shoot.</code>
-						</p>
-						<div class="project-content">
-							<h4>Technologies</h4>
-							<ul>
-								<li><b>Languages:</b> Javascript</li>
-								<li><b>App platform:</b> Github pages</li>
-							</ul>
-							<button onclick='window.location = "https://github.com/patgarcia/dom-invaders"'>Github Repo</button>
-							<button onclick='window.location = "https://patgarcia.github.io/dom-invaders/"'>Erradicate invaders</button>
-						</div>
+						<p class="lead">Space Invaders without a canvas</p>
+						<img class="flat-image" src="./static/img/projects/space-invaders.webp" alt="Screenshot of DOM Invaders" loading="lazy">
+						<p>Purely HTML, CSS and JavaScript. A font is the only asset: I wrote a Python script that turns a reference image into CSS sprites. Scroll to move the ship, click or tap to shoot.</p>
+						<p class="made">Made with vanilla JavaScript and CSS.</p>
+						<p class="actions"><a class="button" href="https://patgarcia.github.io/dom-invaders/">Eradicate invaders</a><a class="button" href="https://github.com/patgarcia/dom-invaders">Read the code</a></p>
 					</div>
-				</div>
-				<!-- <h4>Localtag</h4>
-                <h4>Synesthesia</h4>
-                <h4>DOM Invaders</h4> -->
+				</article>
+		</section>
+
+		<section id="about" class="about" data-scene="about" aria-labelledby="about-title">
+			<div class="copy">
+				<h2 id="about-title">My first priority in life is cultivating self-awareness. My second is playing.</h2>
+				<p>Play has taken many forms for me: building and flying my own drones, 3D printing, riding electric vehicles of all sorts. Day to day, having fun with product development and code is where it's at.</p>
+				<ul class="lives" aria-label="Seven glimpses, shown on the stone">
+						<li><button type="button" class="life" aria-pressed="false" data-facet="./static/img/facets/drone_first_build.webp">My first drone build</button></li>
+						<li><button type="button" class="life" aria-pressed="false" data-facet="./static/img/facets/drone_advanced.webp">Wiring a drone</button></li>
+						<li><button type="button" class="life" aria-pressed="false" data-facet="./static/img/facets/photo_palms.webp">Palms, looking up</button></li>
+						<li><button type="button" class="life" aria-pressed="false" data-facet="./static/img/facets/photo_miami.webp">Miami at night</button></li>
+						<li><button type="button" class="life" aria-pressed="false" data-facet="./static/img/facets/chihuly.webp">Chihuly by moonlight</button></li>
+						<li><button type="button" class="life" aria-pressed="false" data-facet="./static/img/facets/photo_burningman_1.webp">Art from Burning Man</button></li>
+						<li><button type="button" class="life" aria-pressed="false" data-facet="./static/img/facets/coffee.webp">Coffee and code</button></li>
+				</ul>
 			</div>
 		</section>
-		</section>
-		<section id="contact">
-			<h2>Contact</h2>
-			<!-- <span style="font-size: 6rem; line-height: 7rem;">👨🏻‍💻</span> -->
-			<p>
-				For more information please visit:
-				<a href="https://www.linkedin.com/in/garciapat">
-					<img style="width: 200px;" class="linkedin mode-tag" src="static/img/linkedin_light.png"
-						data-light="static/img/linkedin_light.png" data-dark="static/img/linkedin_dark.png">
-				</a>
-				<a href="https://github.com/patgarcia">
-					<img style="width: 200px;" class="linkedin mode-tag" src="static/img/github_light.png"
-						data-light="static/img/github_light.png" data-dark="static/img/github_dark.png">
-				</a>
-			</p>
 
-
+		<section id="contact" class="contact" data-scene="contact" aria-labelledby="contact-title">
+			<div class="copy">
+				<h2 id="contact-title">Have a wonderful day!</h2>
+				<p class="lead">And if you'd like to talk, find me here.</p>
+				<p class="actions"><a class="button" href="https://www.linkedin.com/in/garciapat">LinkedIn</a><a class="button" href="https://github.com/patgarcia">GitHub</a></p>
+				<p class="made">Where this all started: the <a href="./tessallate.html">original tessellation</a> and a <a href="./fractal/tree.html">fractal tree</a>.</p>
+			</div>
+			<footer>© 2020–<span id="year">2026</span> Patricio Garcia</footer>
 		</section>
-		<!-- <hr> -->
 	</main>
-	<footer>
-		<p>Have a wonderful day!</p>
-		<span>©Copyright 2020- Patricio Garcia</span>
-	</footer>
 
+	<script src="./static/js/stone.js" defer></script>
 </body>
-<script src="./static/js/swipe_pointer.js" defer></script>
-<script src="./static/js/script.js"></script>
-<script src="./static/js/tessellate.js"></script>
-<script type="module" src="https://unpkg.com/@splinetool/viewer@1.0.38/build/spline-viewer.js"></script>
-
 
 </html>
