@@ -1,3 +1,6 @@
 credentials
 source_media
 .DS_Store
+
+# readable Pattern Maker source and its build: never commit, this repo is public
+pattern_maker/source/

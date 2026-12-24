@@ -1,0 +1,51 @@
+# Keeps the newest Instagram posts on the "instagram-feed" branch, where the site reads them.
+# Needs one repository secret, INSTAGRAM_TOKEN. With a second one, SECRETS_TOKEN (a fine-grained
+# token for this repository with "Secrets: read and write"), the Instagram token renews itself.
+name: Instagram feed
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: instagram
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    env:
+      INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+    steps:
+      - name: Stop here until the token is set
+        id: ready
+        run: '[ -n "$INSTAGRAM_TOKEN" ] && echo "yes=1" >> "$GITHUB_OUTPUT" || echo "INSTAGRAM_TOKEN is not set yet."'
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.yes
+      - name: Fetch the feed
+        if: steps.ready.outputs.yes
+        run: |
+          mkdir feed
+          if git fetch --depth 1 origin instagram-feed; then git archive FETCH_HEAD | tar -x -C feed; fi
+          node .github/scripts/instagram.mjs feed
+      - name: Publish it if it changed
+        if: steps.ready.outputs.yes
+        run: |
+          cd feed
+          git init -q -b instagram-feed
+          git add -A
+          new=$(git write-tree)
+          old=$(git -C .. rev-parse -q --verify 'FETCH_HEAD^{tree}' || true)
+          if [ "$new" = "$old" ]; then echo "Nothing new."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Latest Instagram posts"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" instagram-feed
+  renew:
+    # Instagram tokens last 60 days; this renews it on Mondays
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          GH_TOKEN: ${{ secrets.SECRETS_TOKEN }}
+        run: |
+          if [ "$(date -u +%u%H)" != "103" ] || [ -z "$INSTAGRAM_TOKEN" ] || [ -z "$GH_TOKEN" ]; then exit 0; fi
+          fresh=$(curl -sfG https://graph.instagram.com/refresh_access_token --data-urlencode grant_type=ig_refresh_token --data-urlencode "access_token=$INSTAGRAM_TOKEN" | jq -er .access_token)
+          echo "::add-mask::$fresh"
+          printf %s "$fresh" | gh secret set INSTAGRAM_TOKEN --repo "$GITHUB_REPOSITORY"

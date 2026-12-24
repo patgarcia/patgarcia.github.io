@@ -22,6 +22,7 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="./static/css/levers.css">
 	<link rel="stylesheet" href="./static/css/site.css">
 
 	<link rel="apple-touch-icon" sizes="180x180" href="./static/img/favicon/apple-touch-icon.png">
@@ -55,6 +56,7 @@
 	<header class="bar">
 		<a class="name" href="#top">Patricio Garcia</a>
 		<nav aria-label="Main">
+			<a href="#latest">Latest</a>
 			<a href="#portfolio">Projects</a>
 			<a href="#about">About</a>
 			<a href="#contact">Contact</a>
@@ -62,14 +64,92 @@
 		</nav>
 	</header>
 
+	<nav id="moons" aria-label="Latest projects">
+		<a class="moon" href="#metahuman">Metahuman</a>
+		<a class="moon" href="#cluepuff">Cluepuff</a>
+		<a class="moon" href="#astrapuffs">Astrapuffs</a>
+	</nav>
+
+	<dialog id="theater" aria-labelledby="theater-title">
+		<video controls playsinline preload="none"></video>
+		<iframe title="Video on YouTube" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
+		<div>
+			<h2 id="theater-title"></h2>
+			<p></p>
+			<button type="button" class="button">Close</button>
+		</div>
+	</dialog>
+
+	<dialog id="post" aria-label="Instagram post">
+		<img alt="">
+		<div>
+			<p class="caption"></p>
+			<p class="when"></p>
+			<p class="actions"><a class="button" target="_blank" rel="noopener">Open on Instagram</a><button type="button" class="button" data-go="1">Next photo</button><button type="button" class="button" data-go="close">Close</button></p>
+		</div>
+	</dialog>
+
+	<section id="workshop" aria-label="Tessellation workshop" hidden>
+		<form id="levers" autocomplete="off">
+			<label>Size <output></output><input type="range" name="size" min="40" max="260" value="90"></label>
+			<label>Pieces <output></output><input type="range" name="pieces" min="100" max="2000" step="10" value="320"></label>
+			<label>Stretch <output></output><input type="range" name="stretch" min="10" max="90" value="50"></label>
+			<label>Distort <output></output><input type="range" name="distort" min="0" max="100" value="0"></label>
+			<label>Burst <output></output><input type="range" name="burst" min="0" max="100" value="0"></label>
+		</form>
+		<div class="tools">
+			<button type="button" class="button" id="rebuild">Put it back together</button>
+			<button type="button" class="plain" id="again">Reset levers</button>
+			<button type="button" class="plain" data-save="svg">Save SVG</button>
+			<button type="button" class="plain" data-save="png">Save PNG</button>
+			<p data-hint>Tap a piece to mark it.</p>
+		</div>
+	</section>
+
 	<main>
 		<section class="hero" id="top" data-scene="hero">
-			<p class="intro">I'm Patricio, a frontend-leaning fullstack developer who loves geometry, drones and anything electric you can ride.</p>
+			<p class="intro">I'm Patricio, a frontend-leaning fullstack AI developer who loves geometry, drones and anything electric you can ride.</p>
 			<div class="how">
-				<p>Every face of this stone is something I made or something I love. Turn it, or pick a face to look closer.</p>
-				<button type="button" class="button" id="recut">Recut the stone</button>
+				<p>Every face of this stone is something I made or something I love. The three circling it are what I'm building now.</p>
+				<p class="actions"><button type="button" class="button" id="shatter">Shatter it</button><button type="button" class="button" id="recut">Recut it</button></p>
 			</div>
 			<h1 aria-label="Multifaceted"><span aria-hidden="true" class="word"><span class="half"><span class="syl">mul</span><i>·</i><span class="syl">ti</span><i>·</i></span><span class="half"><span class="syl">fac</span><i>·</i><span class="syl">et</span><i>·</i><span class="syl">ed</span></span></span></h1>
+		</section>
+
+		<section id="latest" aria-labelledby="latest-title">
+			<h2 id="latest-title" class="visually-hidden">Latest projects</h2>
+			<article class="latest" id="metahuman" data-solid="octahedron" data-hue="15" data-shift="-0.02" data-loop="./static/video/metahuman_loop.mp4" data-still="./static/video/metahuman.webp">
+				<div class="copy">
+					<h3>Metahuman Companion</h3>
+					<p class="lead">An animated AI character who joins your video calls</p>
+					<img class="flat-image" src="./static/video/metahuman.webp" alt="" loading="lazy">
+					<p>Invite him to Zoom or Google Meet and he turns up like any other participant. He listens, answers out loud with a lip-synced, expressive face, and can present your slides. In a group, he waits until someone says his name.</p>
+					<p class="made">Made with Unity, a MetaHuman facial rig and realtime voice models. His voice is AI-generated.</p>
+					<p class="actions"><button type="button" class="button" data-watch="./static/video/metahuman.mp4" data-note="A conversation with the companion. His voice is AI-generated.">Watch him talk</button></p>
+				</div>
+			</article>
+			<article class="latest" id="cluepuff" data-solid="cube" data-hue="290" data-shift="-0.17" data-loop="./static/video/cluepuff_loop.mp4" data-still="./static/video/cluepuff.webp">
+				<div class="copy">
+					<h3>Cluepuff Adventures</h3>
+					<p class="lead">A co-op puzzle game whose partner thinks on your device</p>
+					<img class="flat-image" src="./static/video/cluepuff.webp" alt="" loading="lazy">
+					<p>No dialogue menus. Ask in your own words and Cluepuff pulls the lever, holds the plate or fetches the gem.</p>
+					<p>Cluepuff is an AI character running on an on-device inference framework: speech recognition, language model and voice all execute locally. Neural super sampling (NSS) then rebuilds each frame at higher quality than the phone rendered it.</p>
+					<p class="made">Made with Unity and on-device AI models.</p>
+					<p class="actions"><button type="button" class="button" data-watch="youtube:NxiPwSeJGyY" data-note="Gameplay trailer 2: What's past the sky?">Watch trailer</button><a class="button" href="https://play.google.com/store/apps/details?id=com.p3co.cluepuffadventures">Google Play</a><a class="button" href="https://store.steampowered.com/app/4023310/">Steam</a><button type="button" class="button" data-watch="./static/video/cluepuff.mp4" data-note="Requests in the player's own words, and what Cluepuff does with them.">Watch it listen</button></p>
+				</div>
+			</article>
+			<article class="latest" id="astrapuffs" data-solid="dodecahedron" data-hue="340" data-shift="0" data-loop="./static/video/astrapuffs_loop.mp4" data-still="./static/video/astrapuffs.webp">
+				<div class="copy">
+					<h3>Astrapuffs</h3>
+					<p class="lead">A cozy multiplayer world where AI companions get to know you</p>
+					<img class="flat-image" src="./static/video/astrapuffs.webp" alt="" loading="lazy">
+					<p>The Astras play co-op with you, remember what you tell them and build a relationship with you over time. Cluepuff is one of them.</p>
+					<p>Behind each reply is a tiered backend. A WebSocket gateway feeds a serverless inference tier that routes dialogue, intent, actions and moderation to separate language models. MongoDB persists the long-lived state, in-memory caches hold hot context, and prewarmed functions keep cold starts out of the conversation.</p>
+					<p class="made">Made with Unity for iOS, AWS Lambda, API Gateway and MongoDB. In closed alpha.</p>
+					<p class="actions"><button type="button" class="button" data-watch="./static/video/astrapuffs.mp4" data-note="The Astrapuffs trailer.">Watch trailer</button><a class="button" href="https://astrapuffs.com">Join waitlist</a><a class="button" href="https://www.youtube.com/@astrapuffs">YouTube</a></p>
+				</div>
+			</article>
 		</section>
 
 		<section class="net" data-scene="net" aria-label="What multifaceted means">
@@ -143,10 +223,10 @@
 				<article class="project" id="mandala" data-facet="./static/img/projects/mandala.webp">
 					<div class="copy">
 						<h3>Mandala</h3>
-						<p class="lead">Symmetry you can draw with</p>
+						<p class="lead">Paint one, let go, and it comes alive</p>
 						<img class="flat-image" src="./static/img/projects/mandala.webp" alt="Screenshot of Mandala" loading="lazy">
-						<p>A quick, fun exploration of the HTML canvas, made during a flight. I wanted something that would let me paint mandalas for fun.</p>
-						<p class="made">Made with JavaScript, HTML and CSS.</p>
+						<p>It began on a flight, as a quick way to paint mandalas for fun. Now they glow, turn like clockwork, fall into themselves forever and play their own music.</p>
+						<p class="made">Made with JavaScript, WebGL and Web Audio.</p>
 						<p class="actions"><a class="button" href="https://patricio.work/mandala/">Paint a mandala</a></p>
 					</div>
 				</article>
@@ -167,7 +247,7 @@
 						<img class="flat-image" src="./static/img/projects/pattern-maker.webp" alt="Screenshot of Pattern Maker" loading="lazy">
 						<p>An experiment in pattern design through a very simple interface. Whole designs and animations are shared inside the URL, using an encoding built on a range of UTF-16 code units.</p>
 						<p class="made">Made with vanilla JavaScript.</p>
-						<p class="actions"><a class="button" href="https://patricio.work/pattern_maker/">Design a pattern</a></p>
+						<p class="actions"><a class="button" href="./pattern_maker/">Design a pattern</a></p>
 					</div>
 				</article>
 				<article class="project" id="wordle-search" data-facet="./static/img/projects/wordle-search.webp">
@@ -239,6 +319,9 @@
 		</section>
 	</main>
 
+	<script src="./static/js/companions.js" defer></script>
+	<script src="./static/js/instagram.js" defer></script>
+	<script src="./static/js/shards.js" defer></script>
 	<script src="./static/js/stone.js" defer></script>
 </body>
 

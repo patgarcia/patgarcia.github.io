@@ -2,128 +2,113 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="https://pro.fontawesome.com/releases/v5.13.1/css/all.css"
-    integrity="sha384-B9BoFFAuBaCfqw6lxWBZrhg/z4NkwqdBci+E+Sc2XlK/Rz25RYn8Fetb+Aw5irxa" crossorigin="anonymous">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=MuseoModerno:wght@100;200;400&display=swap" rel="stylesheet">
-  <title>Pattern Maker</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="slider.css">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Pattern Maker | Patricio Garcia</title>
+	<meta name="description" content="Design and animate patterns by dragging, scrolling and pulling levers. Then share them in a link.">
 
-  <!-- Essential tags -->
-  <meta property="og:title" content="Pattern Maker and Animator">
-  <meta property="og:description" content="Design and animate patterns using sliders">
-  <!-- <meta property="og:url" content="https://patricio.work/pattern_maker/"> -->
-  <meta property="og:site_name" content="Pattern Maker // Patricio's Portfolio">
-  <meta name="twitter:image:alt" content="Design and animate patterns using sliders">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="../static/css/levers.css">
+	<link rel="stylesheet" href="./style.css">
+
+	<link rel="icon" type="image/png" sizes="32x32" href="../static/img/favicon/favicon-32x32.png">
+	<link rel="apple-touch-icon" sizes="180x180" href="../static/img/favicon/apple-touch-icon.png">
+
+	<meta property="og:title" content="Pattern Maker and Animator">
+	<meta property="og:description" content="Design and animate patterns by dragging, scrolling and pulling levers.">
+	<meta property="og:image" content="https://patricio.work/static/img/pattern_maker_preview.jpg">
+	<meta property="og:url" content="https://patricio.work/pattern_maker/">
+	<meta property="og:site_name" content="Pattern Maker, by Patricio Garcia">
+	<meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body>
-  <canvas></canvas>
-  <div id="pattern_ui" class="ui-transition">
-    <div class="menu">
-      <i class="fas fa-eye" onclick="toggleMenuTransparency()" data-name="eye" data-rep="1"></i>
-      <i class="fas fa-eye-slash hidden" onclick="toggleMenuTransparency()" data-name="eye" data-rep="0"></i>
-      <i class="fas fa-play" id="play-icon" onclick="handlePlay()" data-name="play" data-rep="1"></i>
-      <i class="fas fa-stop hidden" id="stop-icon" onclick="handleStop()" data-name="play" data-rep="0"></i>
-      <i class="fas fa-sliders-h" onclick="toggleUIMenu()"></i>
-    </div>
-    <div class="ranges scroll"></div>
-    <div class="buttons">
-      <button onclick="downloadImage()">get image <i class="fas fa-file-download"></i></button>
-      <button class="shareable" name="design">share design <i class="fas fa-share"></i></button>
-      <!-- <button class="shareable" onclick="copyToClipboard(createSherableURL())" name="design">share design <i
-          class="fas fa-share"></i></button> -->
-    </div>
-    <div class="range-label"></div>
-    <h3 class="animation-title"> animation area <span onclick="handleFrameFitting()" data-fitted="0">FIT</span>
-    </h3>
+	<canvas id="pattern" aria-label="Your pattern. Drag to change the spacing, scroll to change the size."></canvas>
+	<canvas id="shimmer" aria-hidden="true" hidden></canvas>
+	<p id="hint">Drag to space the shapes. Scroll to size them. Hold Shift and drag to turn them.</p>
 
-    <button id="animation-share" class="shareable" name="animation">share animation <i
-        class="fas fa-share"></i></button>
-    <p id="patricio">©copyright <span>2021</span> patricio garcia</p>
-    <script>
-      const patricio = document.getElementById('patricio')
-      const year = new Date().getFullYear().toString()
-      const start_year = patricio.children[0].innerText.trim()
-      const date = year === start_year ? year : `${start_year}-${year}`
-      patricio.children[0].innerText = date;
-    </script>
+	<main id="desk">
+		<header>
+			<h1>Pattern Maker</h1>
+			<div class="tools">
+				<button type="button" id="surprise">Surprise me</button>
+				<button type="button" id="save">Save image</button>
+				<button type="button" class="share" data-kind="design">Share design</button>
+				<button type="button" id="glass" aria-pressed="false">See through</button>
+			</div>
+		</header>
 
-  </div>
+		<form id="levers" autocomplete="off">
+			<fieldset class="shapes">
+				<legend>Shape</legend>
+				<div id="shapes"></div>
+			</fieldset>
+			<fieldset>
+				<legend>Size</legend>
+				<label>Side <output></output><input type="range" name="adj" min="1" max="300" value="50"></label>
+				<label title="Only triangles and rectangles have a separate height">Height <output></output><input type="range" name="opp" min="1" max="300" value="50"></label>
+				<label>Turn <output></output><input type="range" name="angle" min="0" max="720" value="0" data-unit="°"></label>
+			</fieldset>
+			<fieldset>
+				<legend>Spacing</legend>
+				<label>Across <output></output><input type="range" name="dx" min="10" max="600" value="50"></label>
+				<label>Down <output></output><input type="range" name="dy" min="10" max="600" value="50"></label>
+				<label title="Slides every other row left or right">Shift rows <output></output><input type="range" name="dpx" min="-10" max="10" value="0"></label>
+				<label title="Slides every other column up or down">Shift columns <output></output><input type="range" name="dpy" min="-10" max="10" value="0"></label>
+			</fieldset>
+			<fieldset>
+				<legend>Color</legend>
+				<label title="How many steps it takes to go round the rainbow. More steps, slower change">Color steps <output></output><input type="range" name="steps" min="2" max="300" value="3"></label>
+				<label>Outline <output></output><input type="range" name="stroke" min="0" max="20" value="1"></label>
+				<label>Opacity <output></output><input type="range" name="alpha" min="0" max="100" value="60" data-unit="%"></label>
+				<label>Blend <select name="blend">
+					<option value="0">Normal</option>
+					<option value="1">Cut out</option>
+					<option value="2">Multiply</option>
+					<option value="3">Darken</option>
+					<option value="4">Hard light</option>
+					<option value="5">Difference</option>
+					<option value="6">Exclusion</option>
+					<option value="7">Luminosity</option>
+				</select></label>
+				<label>Texture <select name="texture">
+					<option value="0">Flat</option>
+					<option value="1">Cut glass</option>
+					<option value="2">Foil</option>
+					<option value="3">Liquid</option>
+				</select></label>
+				<label title="How strongly the texture catches the light">Shine <output></output><input type="range" name="shine" min="0" max="100" value="60" data-unit="%"></label>
+			</fieldset>
+		</form>
 
-  <!-- SHARING LOGIC -->
-  <div class="share-dialog">
-    <header>
-      <h3 class="dialog-title">Share your Animation</h3>
-      <button class="close-button">
-        <svg>
-          <use href="#close"></use>
-        </svg>
-      </button>
-    </header>
-    <div id="blur"></div>
-    <div class="link">
-      <input type="text" value="" id="anon-url" />
-      <button class="copy-link">
-        Copy Link
-      </button>
-      <script>
+		<section id="reel" aria-label="Animation">
+			<div class="tools">
+				<button type="button" id="play">Play</button>
+				<button type="button" id="reset">Reset</button>
+				<button type="button" class="share" data-kind="animation">Share animation</button>
+				<button type="button" id="fit" aria-pressed="true">Fit</button>
+				<p id="say" role="status">Click the strip to drop your design on a frame. Two or more make an animation.</p>
+			</div>
+			<div id="strip"></div>
+		</section>
+	</main>
 
-      </script>
-    </div>
-  </div>
-  <!-- SVG CLASSES -->
-  <svg class="hidden">
-    <defs>
-      <symbol id="share-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" class="feather feather-share">
-        <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
-        <polyline points="16 6 12 2 8 6"></polyline>
-        <line x1="12" y1="2" x2="12" y2="15"></line>
-      </symbol>
+	<button type="button" id="toggle" aria-expanded="true" aria-controls="desk">Hide levers</button>
+	<a id="home" href="https://patricio.work/">Patricio Garcia</a>
 
-      <symbol id="facebook" viewBox="0 0 24 24" fill="#3b5998" stroke="#3b5998" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round" class="feather feather-facebook">
-        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
-      </symbol>
+	<dialog id="sharing" aria-labelledby="sharing-title">
+		<h2 id="sharing-title">Share your design</h2>
+		<p>Anyone with this link sees exactly what you made.</p>
+		<input type="text" id="link" readonly aria-label="Link">
+		<div class="tools">
+			<button type="button" id="copy" class="solid">Copy link</button>
+			<button type="button" id="close">Close</button>
+		</div>
+	</dialog>
 
-      <symbol id="twitter" viewBox="0 0 24 24" fill="#1da1f2" stroke="#1da1f2" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round" class="feather feather-twitter">
-        <path
-          d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z">
-        </path>
-      </symbol>
-
-      <symbol id="email" viewBox="0 0 24 24" fill="#777" stroke="#fafafa" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round" class="feather feather-mail">
-        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-        <polyline points="22,6 12,13 2,6"></polyline>
-      </symbol>
-
-      <symbol id="linkedin" viewBox="0 0 24 24" fill="#0077B5" stroke="#0077B5" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round" class="feather feather-linkedin">
-        <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
-        <rect x="2" y="9" width="4" height="12"></rect>
-        <circle cx="4" cy="4" r="2"></circle>
-      </symbol>
-
-      <symbol id="close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round" class="feather feather-x-square">
-        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-        <line x1="9" y1="9" x2="15" y2="15"></line>
-        <line x1="15" y1="9" x2="9" y2="15"></line>
-      </symbol>
-    </defs>
-  </svg>
-  <!-- SHARE BUTTON RESOURCES END -->
-
-
+	<script src="./pattern_maker.js"></script>
 </body>
-<script src="pattrn_mkr_min.js"></script>
 
 </html>

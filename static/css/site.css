@@ -161,7 +161,7 @@ main a, main button, .copy p, .copy h2, .copy h3 { pointer-events: auto; }
 }
 .intro { max-width: 17rem; font-size: 1.3125rem; line-height: 1.4; }
 .how { max-width: 16rem; }
-.how .button { margin-top: 1.25rem; }
+.how .actions { padding-top: 1.25rem; }
 
 h1 {
   position: absolute;
@@ -175,6 +175,73 @@ h1 {
 }
 .syl { font-stretch: 100%; }
 h1 i { font-style: normal; font-weight: 400; }
+
+/* Names that travel with the three small stones */
+#moons { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+.moon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  padding: 0.3rem 0.7rem;
+  background: var(--ink);
+  color: var(--glow);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+  pointer-events: auto;
+  transition: opacity 0.3s;
+}
+[data-theme="dark"] .moon { color: var(--room); }
+.moon.behind { opacity: 0; pointer-events: none; }
+/* With a mouse, a name shows only when its stone is pointed at. Touch has no hover, so names stay. */
+@media (hover: hover) {
+  .moon:not(.on, :hover, :focus-visible) { opacity: 0; pointer-events: none; }
+  .moon:is(.on, :hover, :focus-visible) { opacity: 1; pointer-events: auto; }
+}
+.moon:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+
+#theater { width: min(72rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100svh - 2rem); padding: 0; border: 0; background: var(--ink); color: var(--glow); }
+[data-theme="dark"] #theater { background: var(--glow); color: var(--ink); }
+#theater::backdrop { background: rgb(0 0 0 / 0.6); }
+#theater [hidden] { display: none; }
+#theater video:not([hidden]), #theater iframe:not([hidden]) { display: block; width: 100%; border: 0; max-height: calc(100svh - 9rem); aspect-ratio: 16 / 9; background: #000; }
+#theater div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.2rem 2rem; padding: 1.1rem 1.4rem 1.25rem; }
+#theater h2 { font-size: 1.5rem; line-height: 1.1; }
+#theater p { grid-row: 2; }
+#theater .button { grid-row: 1 / 3; grid-column: 2; background: var(--glow); color: var(--ink); }
+[data-theme="dark"] #theater .button { background: var(--ink); color: var(--room); }
+
+/* The workshop: the stone in pieces, with levers */
+#workshop {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 6;
+  padding: 1.1rem var(--gutter) 1.2rem;
+  background: var(--ink);
+  color: var(--glow);
+}
+#workshop[hidden] { display: none; }
+#workshop, #workshop * { --lever: var(--glow); }
+[data-theme="dark"] #workshop { background: var(--glow); color: var(--ink); }
+[data-theme="dark"] #workshop, [data-theme="dark"] #workshop * { --lever: var(--ink); }
+#levers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem clamp(1rem, 3vw, 2.75rem); }
+#levers label { display: flex; flex-wrap: wrap; justify-content: space-between; font-weight: 600; font-size: 1rem; }
+#levers output { font-variant-numeric: tabular-nums; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 0.9rem; }
+.tools p { margin-left: auto; font-size: 1rem; }
+#workshop .button { background: var(--lever); color: var(--ink); }
+[data-theme="dark"] #workshop .button { color: var(--room); }
+.plain { padding: 0.5rem 0; border: 0; background: none; color: inherit; font: 600 1rem/1.4 var(--text); text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+.plain:hover { text-decoration-thickness: 3px; }
+#workshop :focus-visible { outline-color: var(--lever); }
+
+.hero > *, .bar { transition: opacity 0.5s, visibility 0s; }
+.in-pieces { overflow: hidden; }
+.in-pieces .hero > *, .in-pieces .bar, .in-pieces #moons { opacity: 0; visibility: hidden; transition-delay: 0s, 0.5s; }
+.in-pieces #stone { touch-action: none; cursor: crosshair; }
 
 /* The unfolding */
 .net { height: 380svh; }
@@ -195,7 +262,7 @@ h1 i { font-style: normal; font-weight: 400; }
 }
 
 /* Projects, about, contact: words left, stone right */
-.project, .about, .contact {
+.latest, .project, .about, .contact {
   position: relative;
   display: flex;
   align-items: center;
@@ -241,36 +308,66 @@ footer { position: absolute; left: var(--gutter); bottom: 1.5rem; color: var(--i
 .no-stone #stone, .no-stone .how, .no-stone .net, .no-stone .lives { display: none; }
 .no-stone .bar { position: absolute; }
 .no-stone .copy { width: min(100%, 44rem); }
-.no-stone .project { min-height: 0; padding-block: 3rem; }
+.no-stone #moons { display: none; }
+.no-stone .latest, .no-stone .project { min-height: 0; padding-block: 3rem; }
 
 /* Portrait: stone on top, words below */
 @media (max-aspect-ratio: 1/1) {
   .hero { flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 0; padding-bottom: 0; }
   .intro { max-width: 24rem; font-size: 1.1875rem; }
   .how { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--word, 37vw) + 1.5rem); max-width: 26rem; font-size: 1rem; }
-  .how .button { margin-top: 0.75rem; }
+  .how .actions { padding-top: 0.75rem; }
+  #levers { grid-template-columns: 1fr 1fr; gap: 0.1rem 1.5rem; }
+  .tools { margin-top: 0.5rem; gap: 0.3rem 1.25rem; }
+  .tools p { display: none; }
   h1 { font-size: 18.5vw; line-height: 0.86; padding-bottom: 0.2em; }
   .half { display: block; }
   .half:first-child > i:last-child { display: none; }
 
-  .project, .about, .contact { align-items: flex-end; min-height: 115svh; padding-block: 0 5svh; }
+  .latest, .project, .about, .contact { align-items: flex-end; min-height: 115svh; padding-block: 0 5svh; }
   .copy { width: 100%; max-width: 38rem; }
   .copy > * + * { margin-top: 0.8rem; }
   .copy p { font-size: 1.0625rem; line-height: 1.45; }
   .copy .lead { font-size: 1.1875rem; line-height: 1.3; }
+  .latest .copy > * + * { margin-top: 0.6rem; }
+  .latest .copy p:not(.lead) { font-size: 1rem; line-height: 1.4; }
+  .latest .actions { gap: 0.5rem; }
+  .latest .button { padding: 0.6rem 0.95rem 0.6rem 0.8rem; font-size: 1rem; }
   .contact { padding-bottom: 14svh; min-height: 100svh; }
   .lives { gap: 0 1.25rem; }
   .life { font-size: 1.0625rem; padding: 0.3rem 0; }
   .about h2 { font-size: 1.5rem; }
 }
 
-@media (max-width: 26rem) {
+@media (max-aspect-ratio: 1/1) and (max-height: 44rem) {
+  .latest .copy p:not(.lead) { font-size: 0.9375rem; line-height: 1.35; }
+  .latest h3 { font-size: 1.75rem; }
+  .latest .made { display: none; }
+  .latest .actions { gap: 0.4rem; }
+  .latest .button { padding: 0.5rem 0.75rem 0.5rem 0.65rem; font-size: 0.9375rem; }
+}
+
+@media (max-width: 32rem) {
   .bar { font-size: 1rem; }
-  .bar .name { font-size: 0; }
-  .bar .name::after { content: "Patricio"; font-size: 1rem; }
+  .bar .name { display: none; }
+  .bar nav { flex: 1; justify-content: space-between; }
+  .moon { font-size: 0.9375rem; padding: 0.2rem 0.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .button { transition: none; }
 }
+
+/* A photo from Instagram, unfolding out of the piece that was tapped */
+#post { width: min(26rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100svh - 2rem); padding: 0; border: 0; overflow: auto; background: var(--ink); color: var(--glow); }
+[data-theme="dark"] #post { background: var(--glow); color: var(--ink); }
+#post::backdrop { background: rgb(0 0 0 / 0.35); }
+#post img { display: block; width: 100%; aspect-ratio: 4 / 5; max-height: 62svh; object-fit: cover; background: color-mix(in oklab, currentColor 15%, transparent); }
+#post div { padding: 1rem 1.25rem 1.25rem; }
+#post .caption { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; font-size: 1rem; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+#post .caption:empty { display: none; }
+#post .when { margin-top: 0.4rem; font-size: 0.9375rem; opacity: 0.75; }
+#post .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+#post .button { padding: 0.6rem 0.95rem 0.6rem 0.8rem; font-size: 1rem; background: var(--glow); color: var(--ink); }
+[data-theme="dark"] #post .button { background: var(--ink); color: var(--room); }

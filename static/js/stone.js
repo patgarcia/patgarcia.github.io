@@ -237,10 +237,10 @@
     return s;
   };
 
-  let uni, buffer;
+  let uni, buffer, prog;
   const data = new Float32Array(faces.length * 3 * 8);
   function setup() {
-    const prog = gl.createProgram();
+    prog = gl.createProgram();
     gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
     gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(prog);
@@ -250,14 +250,19 @@
     buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
-    [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([loc, size, off]) => {
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 32, off);
-    });
+    bindStone();
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     gl.clearColor(0, 0, 0, 0);
     faces.forEach(loadFace);
+  }
+
+  function bindStone() {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([loc, size, off]) => {
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 32, off);
+    });
   }
 
   function loadFace(f) {
@@ -281,6 +286,34 @@
     };
     img.src = f.src;
   }
+
+  /* ---------- the workshop ---------- */
+  // Where a shard of the folded stone sits, so pieces can leave from and return
+  // to the exact spot. Each face holds sixteen.
+  const SPLIT = [];
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 4 - a; b++) {
+    const p = (i, j) => [i / 4, j / 4, (4 - i - j) / 4];
+    SPLIT.push([p(a, b), p(a + 1, b), p(a, b + 1)]);
+    if (a + b < 3) SPLIT.push([p(a + 1, b), p(a + 1, b + 1), p(a, b + 1)]);
+  }
+  const shards = window.createShards(gl, {
+    home(i, out) {
+      const f = i % 20, bits = SPLIT[Math.floor(i / 20) % 16];
+      for (let k = 0; k < 3; k++) for (let c = 0; c < 3; c++) {
+        out[k * 3 + c] = 0;
+        for (let v = 0; v < 3; v++) out[k * 3 + c] += bits[k][v] * data[(f * 3 + v) * 8 + c];
+      }
+    },
+    homeColor: (i) => faces[i % 20].color,
+    oklch, clamp, mix, FOCAL: 1 / Math.tan((15 * Math.PI) / 180), DIST: 6, isDark, calm,
+    onHome() { gl.useProgram(prog); bindStone(); },
+  });
+
+  const companions = window.createCompanions(gl, {
+    mix, add, sub, mul, dot, cross, unit, middle, qAxis, qMul, qUnit, qRot, qSlerp, qFromFrame, oklch, isDark, calm,
+    FOCAL: 1 / Math.tan((15 * Math.PI) / 180), DIST: 6,
+  });
+  const latest = companions.list;
 
   /* ---------- colour ---------- */
   function oklch(L, C, h) {
@@ -313,6 +346,7 @@
     viewW = (viewH * W) / H;
     portrait = W <= H;
     fitWord();
+    shards.resize(W, H);
   }
 
   /* ---------- wordmark: five syllables that turn like faces ---------- */
@@ -339,14 +373,14 @@
   let q = qUnit(qMul(qAxis([1, 0, 0], 0.35), qAxis([0, 1, 0], 0.4)));
   let velocity = [0, 0], turned = 0;
   let pos = null, size = 0, open = 0, hue = 210, seed = 1;
-  let life = 0, hover = -1, focused = -1, screen = [];
+  let life = 0, hover = -1, focused = -1, starred = -1, screen = [];
   let cut = V.map(() => 0), cutTo = V.map(() => (Math.random() - 0.5) * 0.12);
   const pointer = { x: 0, y: 0, in: false, down: false, moved: 0, sx: 0, sy: 0 };
-  let light = [-0.4, 0.8];
+  let light = [-0.4, 0.8], glow = [0, 0], moon = -1;
 
   // Read the scroll position and say what the stone should be doing.
   function scene() {
-    const mid = H / 2, s = { open: 0, focus: -1, x: 0, y: 0, size: 1, spin: 1 };
+    const mid = H / 2, s = { open: 0, focus: -1, star: -1, stage: "away", x: 0, y: 0, size: 1, spin: 1 };
     const inside = (el) => { const r = el.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; };
     const beside = (words) => {
       if (portrait) {
@@ -359,14 +393,16 @@
     };
     const r = net.getBoundingClientRect();
     const p = clamp(-r.top / (r.height - H));
+    s.star = latest.findIndex((c) => inside(c.el));
     if (inside(hero)) {
+      s.stage = "orbit";
       s.y = viewH * 0.1;
-      s.size = Math.min(viewH * 0.33, viewW * 0.25);
+      s.size = Math.min(viewH * 0.29, viewW * 0.22);
       if (portrait) {
         // sit between the two paragraphs, wherever they wrap to
         const from = intro.offsetTop + intro.offsetHeight, to = how.offsetTop;
         s.y = viewH * (0.5 - (from + to) / 2 / H);
-        s.size = Math.min(viewW * 0.42, (viewH * (to - from)) / H / 2.15);
+        s.size = Math.min(viewW * 0.3, (viewH * (to - from)) / H / 2.5);
       }
     } else if (inside(net)) {
       s.open = smooth(0.04, 0.45, p) * (1 - smooth(0.84, 1, p));
@@ -374,11 +410,16 @@
       s.size = Math.min(viewH * 0.33, viewW * 0.4);
     } else {
       const i = projects.findIndex(inside);
-      const words = (i >= 0 ? projects[i] : inside(about) ? about : contact).querySelector(".copy");
-      beside(words.offsetHeight + (i < 0 && !inside(about) ? H * 0.1 : 0));
-      if (i >= 0) s.focus = i;
+      const words = (s.star >= 0 ? latest[s.star].el : i >= 0 ? projects[i] : inside(about) ? about : contact).querySelector(".copy");
+      beside(words.offsetHeight + (i < 0 && s.star < 0 && !inside(about) ? H * 0.1 : 0));
+      if (s.star >= 0) {
+        // trade places: the companion takes the stage and the stone looks on
+        s.anchor = [s.x, s.y]; s.big = s.size * (portrait ? 1 : 1.08);
+        s.x += portrait ? viewW * 0.37 : viewW * 0.2; s.y += s.size * (portrait ? 0.72 : 0.95); s.size *= 0.2;
+      } else if (i >= 0) s.focus = i;
       else if (inside(about)) s.focus = projects.length + life;
-      else if (!inside(contact)) s.spin = 0;
+      else if (inside(contact)) { s.stage = "orbit"; s.size *= portrait ? 0.68 : 0.8; }
+      else s.spin = 0;
     }
     pin.style.setProperty("--open", smooth(0.3, 0.42, p) * (1 - smooth(0.86, 0.95, p)));
     return s;
@@ -409,6 +450,7 @@
   /* ---------- hands ---------- */
   canvas.addEventListener("pointerdown", (e) => {
     if (e.button) return;
+    if (shards.active) { shards.mark(e.clientX, e.clientY); return; }
     Object.assign(pointer, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, down: true, moved: 0, in: true });
     velocity = [0, 0];
     canvas.setPointerCapture(e.pointerId);
@@ -429,8 +471,9 @@
     pointer.down = false;
     canvas.classList.remove("dragging");
     if (e.type === "pointerup" && pointer.moved < 6) {
-      const i = pick(e.clientX, e.clientY);
-      if (i >= 0) visit(i);
+      const i = pick(e.clientX, e.clientY), m = companions.pick(e.clientX, e.clientY, i >= 0);
+      if (m >= 0) visitLatest(m);
+      else if (i >= 0) visit(i);
     }
   };
   addEventListener("pointerup", release);
@@ -448,6 +491,12 @@
     if (f.life) showLife(i - projects.length);
     (f.el || about).scrollIntoView({ block: portrait ? "end" : "center", behavior: calm.matches ? "auto" : "smooth" });
   }
+  function visitLatest(m) {
+    const { el } = latest[m];
+    if (starred === m) el.querySelector("[data-watch], .actions a").click();
+    else el.scrollIntoView({ block: portrait ? "end" : "center", behavior: calm.matches ? "auto" : "smooth" });
+  }
+  $$(".moon").forEach((a, m) => a.addEventListener("click", (e) => { e.preventDefault(); visitLatest(m); }));
   function showLife(i) {
     life = i;
     lives.forEach((b, j) => b.setAttribute("aria-pressed", j === i));
@@ -469,7 +518,7 @@
     const dt = Math.min((now - last) / 1000, 0.05); last = now;
     const ease = (rate) => 1 - Math.exp(-dt * rate);
     const s = scene();
-    focused = s.focus;
+    focused = s.focus; starred = s.star;
     fadeCopy();
 
     open = mix(open, s.open, ease(9));
@@ -507,8 +556,16 @@
     const centre = mul(flatCentre, smooth(0, 1, open));
     const world = (v) => { const w = mul(qRot(R, sub(v, centre)), size); return [w[0] + pos[0], w[1] + pos[1], w[2]]; };
 
-    hover = pointer.in && !(pointer.down && pointer.moved > 6) ? pick(pointer.x, pointer.y) : -1;
+    hover = !shards.active && pointer.in && !(pointer.down && pointer.moved > 6) ? pick(pointer.x, pointer.y) : -1;
     canvas.classList.toggle("over", hover >= 0);
+
+    companions.update(dt, now, {
+      W, H, viewW, viewH, portrait, light, stage: s.stage, focused: s.star, hidden: shards.active,
+      anchor: s.anchor || pos, size: s.big || 0, main: size,
+    });
+    moon = shards.active || !pointer.in || (pointer.down && pointer.moved > 6) ? -1 : companions.pick(pointer.x, pointer.y, hover >= 0);
+    companions.over = moon;
+    if (moon >= 0) { hover = -1; canvas.classList.add("over"); }
 
     let nearest = 0, nearestZ = -2;
     screen = faces.map((f, i) => {
@@ -539,14 +596,16 @@
     });
 
     // the room takes the colour of the face in front
-    const lead = s.focus >= 0 ? s.focus : open > 0.4 ? hover : nearest;
+    if (s.star >= 0 && !shards.active) hue += ((((latest[s.star].hue - hue) % 360) + 540) % 360 - 180) * ease(4);
+    const lead = shards.active || s.star >= 0 ? -1 : s.focus >= 0 ? s.focus : open > 0.4 ? hover : nearest;
     if (lead >= 0) {
       const d = ((((faces[lead].shown - hue) % 360) + 540) % 360) - 180;
       hue += d * ease(s.focus >= 0 ? 4 : 1.6);
     }
     root.style.setProperty("--h", (((hue % 360) + 360) % 360).toFixed(1));
-    root.style.setProperty("--gx", (50 + (pos[0] / viewW) * 100).toFixed(1) + "%");
-    root.style.setProperty("--gy", (50 - (pos[1] / viewH) * 100).toFixed(1) + "%");
+    glow = glow.map((g, i) => mix(g, (s.anchor || pos)[i], ease(5)));
+    root.style.setProperty("--gx", (50 + (glow[0] / viewW) * 100).toFixed(1) + "%");
+    root.style.setProperty("--gy", (50 - (glow[1] / viewH) * 100).toFixed(1) + "%");
     if (scrollY < H) setWord(calm.matches ? 0.6 : turned);
 
     tip.style.opacity = hover >= 0 && !(hover === s.focus && faces[hover].life) ? 1 : 0;
@@ -557,12 +616,17 @@
       tip.style.transform = `translate(${left}px, ${pointer.y + 20}px)`;
     }
 
-    draw();
+    if (shards.active) {
+      if (shards.hue !== null) hue += ((((shards.hue - hue) % 360) + 540) % 360 - 180) * ease(1.5);
+      shards.frame(dt, now, { W, H, viewW, viewH, light, pointer });
+    } else draw();
   }
 
   function draw() {
     if (gl.isContextLost()) return;
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    companions.draw([(FOCAL * H) / W, FOCAL, DIST], light);
+    gl.useProgram(prog); bindStone();
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
     gl.uniform3f(uni.uCam, (FOCAL * H) / W, FOCAL, DIST);
     gl.uniform2f(uni.uLight, light[0], light[1]);
@@ -580,13 +644,15 @@
     });
   }
 
-  try { setup(); } catch (e) { console.error(e); root.classList.add("no-stone"); return; }
+  try { setup(); shards.setup(); companions.setup(); bindStone(); gl.useProgram(prog); } catch (e) { console.error(e); root.classList.add("no-stone"); return; }
   canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  canvas.addEventListener("webglcontextrestored", setup);
+  canvas.addEventListener("webglcontextrestored", () => { setup(); shards.setup(); companions.setup(); bindStone(); gl.useProgram(prog); });
   paintFaces();
   hue = faces[0].shown;
   resize();
   addEventListener("resize", resize);
   if (document.fonts) document.fonts.ready.then(fitWord);
   requestAnimationFrame(frame);
+  // the first version of this site used ?interactive to open straight into the workshop
+  if (new URLSearchParams(location.search).has("interactive")) setTimeout(() => shards.open(), 900);
 })();
