@@ -72,7 +72,7 @@
 
 	<dialog id="theater" aria-labelledby="theater-title">
 		<video controls playsinline preload="none"></video>
-		<iframe title="Video on YouTube" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
+		<iframe title="Video player" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
 		<div>
 			<h2 id="theater-title"></h2>
 			<p></p>
@@ -118,36 +118,36 @@
 
 		<section id="latest" aria-labelledby="latest-title">
 			<h2 id="latest-title" class="visually-hidden">Latest projects</h2>
-			<article class="latest" id="metahuman" data-solid="octahedron" data-hue="15" data-shift="-0.02" data-loop="./static/video/metahuman_loop.mp4" data-still="./static/video/metahuman.webp">
+			<article class="latest" id="metahuman" data-solid="octahedron" data-hue="15" data-shift="-0.02" data-loop="./static/video/metahuman_loop.mp4?v=2" data-still="./static/video/metahuman.webp?v=2">
 				<div class="copy">
 					<h3>Metahuman Companion</h3>
 					<p class="lead">An animated AI character who joins your video calls</p>
-					<img class="flat-image" src="./static/video/metahuman.webp" alt="" loading="lazy">
+					<img class="flat-image" src="./static/video/metahuman.webp?v=2" alt="" loading="lazy">
 					<p>Invite him to Zoom or Google Meet and he turns up like any other participant. He listens, answers out loud with a lip-synced, expressive face, and can present your slides. In a group, he waits until someone says his name.</p>
 					<p class="made">Made with Unity, a MetaHuman facial rig and realtime voice models. His voice is AI-generated.</p>
-					<p class="actions"><button type="button" class="button" data-watch="./static/video/metahuman.mp4" data-note="A conversation with the companion. His voice is AI-generated.">Watch him talk</button></p>
+					<p class="actions"><button type="button" class="button" data-watch="./static/video/metahuman_call.mp4" data-note="A real Zoom call. Patricio asks, he answers. His voice is AI-generated.">Watch a real call</button></p>
 				</div>
 			</article>
-			<article class="latest" id="cluepuff" data-solid="cube" data-hue="290" data-shift="-0.17" data-loop="./static/video/cluepuff_loop.mp4" data-still="./static/video/cluepuff.webp">
+			<article class="latest" id="cluepuff" data-solid="cube" data-hue="290" data-shift="-0.17" data-loop="./static/video/cluepuff_loop.mp4?v=2" data-still="./static/video/cluepuff.webp?v=2">
 				<div class="copy">
 					<h3>Cluepuff Adventures</h3>
 					<p class="lead">A co-op puzzle game whose partner thinks on your device</p>
-					<img class="flat-image" src="./static/video/cluepuff.webp" alt="" loading="lazy">
+					<img class="flat-image" src="./static/video/cluepuff.webp?v=2" alt="" loading="lazy">
 					<p>No dialogue menus. Ask in your own words and Cluepuff pulls the lever, holds the plate or fetches the gem.</p>
 					<p>Cluepuff is an AI character running on an on-device inference framework: speech recognition, language model and voice all execute locally. Neural super sampling (NSS) then rebuilds each frame at higher quality than the phone rendered it.</p>
 					<p class="made">Made with Unity and on-device AI models.</p>
-					<p class="actions"><button type="button" class="button" data-watch="youtube:NxiPwSeJGyY" data-note="Gameplay trailer 2: What's past the sky?">Watch trailer</button><a class="button" href="https://play.google.com/store/apps/details?id=com.p3co.cluepuffadventures">Google Play</a><a class="button" href="https://store.steampowered.com/app/4023310/">Steam</a><button type="button" class="button" data-watch="./static/video/cluepuff.mp4" data-note="Requests in the player's own words, and what Cluepuff does with them.">Watch it listen</button></p>
+					<p class="actions"><button type="button" class="button" data-watch="youtube:yrgI4iqt2Ag" data-note="Gameplay trailer 9.">Watch trailer</button><a class="button" href="https://patricio.work/cards/#cluepuff">Solve a puzzle with Cluepuff</a><a class="button" href="https://play.google.com/store/apps/details?id=com.p3co.cluepuffadventures">Google Play</a><a class="button" href="https://store.steampowered.com/app/4023310/">Steam</a><button type="button" class="button" data-watch="./static/video/cluepuff.mp4" data-note="Requests in the player's own words, and what Cluepuff does with them.">Watch it listen</button></p>
 				</div>
 			</article>
-			<article class="latest" id="astrapuffs" data-solid="dodecahedron" data-hue="340" data-shift="0" data-loop="./static/video/astrapuffs_loop.mp4" data-still="./static/video/astrapuffs.webp">
+			<article class="latest" id="astrapuffs" data-solid="dodecahedron" data-hue="340" data-shift="0" data-loop="./static/video/astrapuffs_loop.mp4?v=2" data-still="./static/video/astrapuffs.webp?v=2">
 				<div class="copy">
 					<h3>Astrapuffs</h3>
 					<p class="lead">A cozy multiplayer world where AI companions get to know you</p>
-					<img class="flat-image" src="./static/video/astrapuffs.webp" alt="" loading="lazy">
+					<img class="flat-image" src="./static/video/astrapuffs.webp?v=2" alt="" loading="lazy">
 					<p>The Astras play co-op with you, remember what you tell them and build a relationship with you over time. Cluepuff is one of them.</p>
 					<p>Behind each reply is a tiered backend. A WebSocket gateway feeds a serverless inference tier that routes dialogue, intent, actions and moderation to separate language models. MongoDB persists the long-lived state, in-memory caches hold hot context, and prewarmed functions keep cold starts out of the conversation.</p>
 					<p class="made">Made with Unity for iOS, AWS Lambda, API Gateway and MongoDB. In closed alpha.</p>
-					<p class="actions"><button type="button" class="button" data-watch="./static/video/astrapuffs.mp4" data-note="The Astrapuffs trailer.">Watch trailer</button><a class="button" href="https://astrapuffs.com">Join waitlist</a><a class="button" href="https://www.youtube.com/@astrapuffs">YouTube</a></p>
+					<p class="actions"><button type="button" class="button" data-watch="wistia:vag2iz9ds6" data-note="The Astrapuffs trailer.">Watch trailer</button><a class="button" href="https://astrapuffs.com">Join waitlist</a><a class="button" href="https://www.youtube.com/@astrapuffs">YouTube</a></p>
 				</div>
 			</article>
 		</section>
@@ -175,7 +175,7 @@
 						<h3>Elegant Islands</h3>
 						<p class="lead">One small island of interface, afloat on a living sea</p>
 						<img class="flat-image" src="./static/img/projects/cards-island.webp" alt="A dark, rounded panel showing the sun's path over Santorini, floating above a calm sea at sunset" loading="lazy">
-						<p>Seven tiny interfaces that change the world around them. Drag the sun and the sky follows, fly between real islands above the clouds, pluck strings that ripple the water. The first twelve cards are in there too.</p>
+						<p>Eight tiny interfaces that change the world around them. Drag the sun and the sky follows, fly an A380 above the clouds, plug in a Cybertruck, or talk Cluepuff through a puzzle. The first twelve cards wait in a drawer.</p>
 						<p class="made">Made with TypeScript, React and WebGL.</p>
 						<p class="actions"><a class="button" href="https://patricio.work/cards/">Visit the islands</a></p>
 					</div>
@@ -313,13 +313,13 @@
 				<h2 id="contact-title">Have a wonderful day!</h2>
 				<p class="lead">And if you'd like to talk, find me here.</p>
 				<p class="actions"><a class="button" href="https://www.linkedin.com/in/garciapat">LinkedIn</a><a class="button" href="https://github.com/patgarcia">GitHub</a></p>
-				<p class="made">Where this all started: the <a href="./tessallate.html">original tessellation</a> and a <a href="./fractal/tree.html">fractal tree</a>.</p>
+				<p class="made">Where this all started: the <a href="./tessallate.html">original tessellation</a> and a <a href="./fractal/tree.html">fractal tree</a>, regrown.</p>
 			</div>
 			<footer>© 2020–<span id="year">2026</span> Patricio Garcia</footer>
 		</section>
 	</main>
 
-	<script src="./static/js/companions.js" defer></script>
+	<script src="./static/js/companions.js?v=2" defer></script>
 	<script src="./static/js/instagram.js" defer></script>
 	<script src="./static/js/shards.js" defer></script>
 	<script src="./static/js/stone.js" defer></script>

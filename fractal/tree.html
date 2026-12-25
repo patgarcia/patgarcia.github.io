@@ -2,88 +2,81 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <style>
-        #cvx {
-            width: 500px;
-            height: auto;
-            transform: rotate(180deg);
-        }
-    </style>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+	<title>Fractal Tree | Patricio Garcia</title>
+	<meta name="description" content="Grow a tree from one rule, repeated. Pull it and let go, bend it with levers, and turn it through the seasons.">
+	<meta property="og:title" content="Fractal Tree">
+	<meta property="og:description" content="Grow a tree from one rule, repeated. Pull it, bend it with levers, and turn it through the seasons.">
+	<meta property="og:image" content="https://patricio.work/fractal/preview.jpg">
+	<meta property="og:url" content="https://patricio.work/fractal/tree.html">
+	<meta name="twitter:card" content="summary_large_image">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="../static/css/levers.css">
+	<link rel="stylesheet" href="./tree.css">
+	<link rel="icon" type="image/png" sizes="32x32" href="../static/img/favicon/favicon-32x32.png">
+	<script src="./tree.js" defer></script>
 </head>
 
 <body>
-    <canvas id="cvx" width=500 height=500></canvas>
-    <script>
-        const degToRad = deg => deg * Math.PI / 180;
-        const radToDeg = rad => deg * 180 / Math.PI;
+	<canvas id="tree" aria-label="Your tree. Pull it and let go, or drag the sky to walk around it."></canvas>
+	<p id="hint">Pull the tree and let go. Drag the sky to walk around it.</p>
 
-        function sineY(deg, amp, freq, damp) {
-            // deg - x value
-            // damp - dampens the sine wave
-            let y = amp * Math.sin(degToRad(deg) * freq) / deg * damp;
-            let unitSine = Math.sin(degToRad(deg) * freq);
-            return [y, unitSine]
-        }
+	<main id="desk">
+		<header>
+			<h1>Fractal Tree</h1>
+			<div class="tools">
+				<button type="button" id="surprise">Surprise me</button>
+				<button type="button" id="grow">Grow it again</button>
+				<button type="button" id="year" aria-pressed="false">Let a year pass</button>
+				<button type="button" id="save">Save image</button>
+				<button type="button" id="share">Copy link</button>
+			</div>
+		</header>
+		<div id="kinds" class="tools" role="group" aria-label="Start from a tree"></div>
+		<form id="levers" autocomplete="off">
+			<fieldset class="two">
+				<legend>Branches</legend>
+				<label title="How many branches grow from each fork">Forks <output></output><input type="range" name="forks" min="2" max="5"></label>
+				<label title="How many times the rule repeats">Repeats <output></output><input type="range" name="levels" min="1" max="11" step="0.1"></label>
+				<label title="How far each branch leans from the one before">Angle <output></output><input type="range" name="angle" min="0" max="120" step="0.5" data-unit="°"></label>
+				<label title="How long each branch is next to the one before">Length <output></output><input type="range" name="length" min="50" max="90" step="0.5" data-unit="%"></label>
+			</fieldset>
+			<fieldset class="two">
+				<legend>Shape</legend>
+				<label title="Flat like the first one, or all the way round">Depth <output></output><input type="range" name="round" min="0" max="100" data-unit="%"></label>
+				<label title="How far each fork turns from the last">Twist <output></output><input type="range" name="twist" min="0" max="180" data-unit="°"></label>
+				<label title="Reach up, or hang down">Droop <output></output><input type="range" name="droop" min="-100" max="100"></label>
+				<label title="How much each branch goes its own way">Wildness <output></output><input type="range" name="wild" min="0" max="100" data-unit="%"></label>
+			</fieldset>
+			<fieldset class="two">
+				<legend>Leaves</legend>
+				<label>Amount <output></output><input type="range" name="leaves" min="0" max="100" data-unit="%"></label>
+				<label>Size <output></output><input type="range" name="size" min="10" max="100"></label>
+				<label title="Turns the leaves toward another color">Tint <output></output><input type="range" name="tint" min="-180" max="180" data-unit="°"></label>
+				<label>Trunk <output></output><input type="range" name="trunk" min="5" max="100"></label>
+			</fieldset>
+			<fieldset class="two">
+				<legend>World</legend>
+				<label>Season <output></output><input type="range" name="season" min="0" max="100" step="0.5"></label>
+				<label>Time <output></output><input type="range" name="time" min="0" max="24" step="0.1"></label>
+				<label>Wind <output></output><input type="range" name="wind" min="0" max="100" data-unit="%"></label>
+				<label>Made of <select name="look">
+					<option value="0">Wood</option>
+					<option value="1">Neon</option>
+					<option value="2">Glass</option>
+					<option value="3">Ink</option>
+				</select></label>
+			</fieldset>
+		</form>
+	</main>
 
-        let c = document.getElementById('cvx');
-        let ctx = c.getContext('2d');
-
-        let counter = 0;
-        let yVals = [];
-        let amp_val = 510;
-        for (let i = 1; i < c.width * 2; i++) {
-            let [y, unitSine] = sineY(x = i, amp = amp_val, freq = 4, damp = .5);
-            amp_val -= 0.5;
-            if (Math.abs(unitSine) == 1) {
-                counter++;
-            };
-            if (counter == 20) break;
-            yVals.push(y);
-            // draw the sine function
-            // ctx.rect(i, y + c.height / 2, 2, 2);
-        }
-
-        ctx.translate(c.offsetWidth / 2, 0)
-
-        function branch(size, angle, scale) {
-            let stroke = ctx.strokeRect(0, 0, 1, size);
-            // the size here determines the bifurcation cap
-            // make this dynamic with user input, 10 works well
-            if (size < 10) return;
-            ctx.save();
-            ctx.translate(0, size);
-            ctx.rotate(-angle);
-            branch(size * scale, angle, scale);
-            ctx.rotate(2 * angle);
-            branch(size * scale, angle, scale);
-            ctx.restore();
-        }
-
-        yVals.reverse();
-        yValsCopy = [...yVals];
-        window.onload = function() {
-
-            function drawTreeBounce(step) {
-                if (yVals.length) {
-                    ctx.resetTransform();
-                    ctx.clearRect(0, 0, c.width, c.height);
-                    ctx.translate(c.offsetWidth / 2, 0)
-
-                    yVal = yVals.pop();
-                    let branchAngle = Math.PI / (8 + yVal);
-                    if (!(branchAngle == NaN)) {
-                        branch(80, branchAngle, .8);
-                    }
-                    // console.log('branchAngle', branchAngle, 'yVal', yVal, '8 + yVal', 8 + yVal);
-                    window.requestAnimationFrame(drawTreeBounce);
-                }
-            }
-            window.requestAnimationFrame(drawTreeBounce);
-        }
-    </script>
+	<button type="button" id="toggle" aria-expanded="true" aria-controls="desk">Hide levers</button>
+	<a id="home" href="https://patricio.work/">Patricio Garcia</a>
+	<a id="first" href="./first.html">See the first version</a>
+	<p id="sorry" hidden>The tree needs WebGL 2, which is off in this browser. Turning on hardware acceleration usually fixes it.</p>
 </body>
 
 </html>

@@ -215,10 +215,10 @@ window.createCompanions = (gl, tools) => {
     const from = b.closest(".latest");
     theater.querySelector("h2").textContent = from.querySelector("h3").textContent;
     theater.querySelector("p").textContent = b.dataset.note;
-    const tube = b.dataset.watch.startsWith("youtube:") ? b.dataset.watch.slice(8) : "";
-    screen.hidden = !!tube; player.hidden = !tube;
+    const [host, id] = b.dataset.watch.split(":"), embed = { youtube: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, wistia: `https://fast.wistia.net/embed/iframe/${id}?autoPlay=true&playerColor=6b4bd6` }[host];
+    screen.hidden = !!embed; player.hidden = !embed;
     theater.showModal();
-    if (tube) player.src = `https://www.youtube-nocookie.com/embed/${tube}?autoplay=1&rel=0`;
+    if (embed) player.src = embed;
     else { screen.poster = from.dataset.still; screen.src = b.dataset.watch; screen.play().catch(() => {}); }
   }));
   theater.addEventListener("close", () => { screen.pause(); screen.removeAttribute("src"); screen.load(); player.removeAttribute("src"); });
