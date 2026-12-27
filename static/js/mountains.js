@@ -7,7 +7,7 @@
 window.createMountains = (gl, tools) => {
   "use strict";
   const { mix, clamp, add, sub, mul, dot, cross, unit, oklch, isDark, calm, FOCAL, DIST } = tools;
-  const NEAR = 2.5, FAR = 46, WIDE = 0.8, STRIDE = 17;
+  const NEAR = 2.5, FAR = 46, WIDE = 1.1, STRIDE = 17;
   const FORM = 0.75, TOTAL = 3.5; // seconds: the stones gather, then become the land
 
   /* ---------- the land ---------- */
@@ -48,7 +48,7 @@ window.createMountains = (gl, tools) => {
       const n = Math.ceil(reach / G), i = Math.floor(u / G), j = Math.floor(v / G);
       for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) (grid.get((i + a) * 1000 + j + b) || []).forEach(each);
     };
-    for (let n = 0; n < 26000; n++) {
+    for (let n = 0; n < 36000; n++) {
       if (n % 400 === 0) yield;
       const u = (random() * 2 - 1) * WIDE, v = mix(lo, hi, random()), w = Math.exp(v);
       const land = height(u * w, w), r = land.top > 0.12 ? 0.0235 : 0.05;
