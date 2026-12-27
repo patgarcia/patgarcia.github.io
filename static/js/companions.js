@@ -96,7 +96,7 @@ window.createCompanions = (gl, tools) => {
     gl.bindTexture(gl.TEXTURE_2D, c.tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
-    c.ready = true;
+    c.ready = true; c.ratio = (source.videoWidth || source.naturalWidth) / (source.videoHeight || source.naturalHeight); c.tint = oklch(0.68, 0.2, c.hue);
   }
   api.setup = () => {
     const make = (type, src) => {

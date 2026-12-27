@@ -164,6 +164,7 @@
   uniform vec3 uCam, uN, uX, uY, uColor;
   uniform vec2 uFit, uLight;
   uniform float uFocus, uSeed, uDark, uReady;
+  uniform vec3 uDrift;
   uniform sampler2D uImg;
   out vec4 outColor;
 
@@ -202,6 +203,7 @@
     // the picture sits beneath the surface, bent by each shard
     vec2 tilt = vec2(dot(view, uX), dot(view, uY));
     vec2 uv = vLocal - tilt * mix(.05, .2, loose) + (h.xy - .5) * .3 * loose;
+    uv = uv * uDrift.z + uDrift.xy;
     vec2 split = (tilt * .05 + (h.yz - .5) * .035) * loose;
     vec3 img = vec3(
       texture(uImg, (uv + split) * uFit + .5).r,
@@ -269,10 +271,23 @@
     f.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, f.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]));
+    fetchFace(f);
+  }
+  // The stone is drawn before any of its pictures arrive. They come in once the
+  // page itself is ready, a few at a time, or at once if a face is needed.
+  const waiting = [];
+  function fetchFace(f, now) {
+    if (!now) { if (!waiting.includes(f)) waiting.push(f); if (document.readyState === "complete") nextFace(); return; }
+    const at = waiting.indexOf(f);
+    if (at < 0) return;
+    waiting.splice(at, 1);
     const img = new Image();
-    img.onload = () => { if (f.stamp < 0) paint(f, img, img.naturalWidth / img.naturalHeight); };
+    img.onload = () => { if (f.stamp < 0) paint(f, img, img.naturalWidth / img.naturalHeight); nextFace(); };
+    img.onerror = nextFace;
     img.src = f.src;
   }
+  function nextFace() { if (waiting.length) fetchFace(waiting[0], true); }
+  addEventListener("load", () => { for (let i = 0; i < 4; i++) nextFace(); });
   function paint(f, picture, ratio) {
     gl.bindTexture(gl.TEXTURE_2D, f.tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -283,6 +298,7 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
     // cover the triangle (1 wide, 0.866 tall) with the picture
     const tall = 0.866;
+    f.ratio = ratio;
     f.fit = ratio > 1 / tall ? [1 / (tall * ratio), 1 / tall] : [1, ratio];
     f.loaded = true;
   }
@@ -328,6 +344,7 @@
     FOCAL: 1 / Math.tan((15 * Math.PI) / 180), DIST: 6,
   });
   const latest = companions.list;
+  const backdrop = window.createBackdrop(gl, { mix, calm });
   const photo = window.createPortrait(gl, { mix, clamp, oklch, calm, src: $("#me").dataset.photo });
 
   /* ---------- colour ---------- */
@@ -594,6 +611,8 @@
     companions.over = moon;
     if (moon >= 0) { hover = -1; canvas.classList.add("over"); }
 
+    if (s.focus >= 0) fetchFace(faces[s.focus], true);
+    if (hover >= 0) fetchFace(faces[hover], true);
     faces.forEach((f, i) => { if (f.loop) roll(f, !shards.active && (i === s.focus || i === hover || f.focus > 0.25)); });
 
     let nearest = 0, nearestZ = -2;
@@ -649,12 +668,17 @@
     if (shards.active) {
       if (shards.hue !== null) hue += ((((shards.hue - hue) % 360) + 540) % 360 - 180) * ease(1.5);
       shards.frame(dt, now, { W, H, viewW, viewH, light, pointer });
-    } else draw();
+    } else {
+      const front = s.focus >= 0 ? faces[s.focus] : s.star >= 0 ? latest[s.star] : null;
+      draw(dt, now, front);
+    }
   }
 
-  function draw() {
+  function draw(dt, now, front) {
     if (gl.isContextLost()) return;
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    faces.forEach((f) => { f.tint = f.color; });
+    backdrop.draw([...faces, ...latest], front, dt, now, { light, portrait, dark: isDark() });
     companions.draw([(FOCAL * H) / W, FOCAL, DIST], light);
     photo.draw([(FOCAL * H) / W, FOCAL, DIST], light);
     gl.useProgram(prog); bindStone();
@@ -671,13 +695,16 @@
       gl.uniform2fv(uni.uFit, f.fit);
       gl.uniform1f(uni.uFocus, f.focus);
       gl.uniform1f(uni.uReady, f.ready);
+      // a still picture drifts, the way a slow camera would
+      const t = now / 1000 + i * 9, d = f.loop || calm.matches ? 0 : f.focus;
+      gl.uniform3f(uni.uDrift, Math.sin(t * 0.45) * 0.07 * d, Math.sin(t * 0.31 + 1) * 0.05 * d, 1 - (0.14 + 0.1 * Math.sin(t * 0.38)) * d);
       gl.drawArrays(gl.TRIANGLES, i * 3, 3);
     });
   }
 
-  try { setup(); shards.setup(); companions.setup(); photo.setup(); bindStone(); gl.useProgram(prog); } catch (e) { console.error(e); root.classList.add("no-stone"); return; }
+  try { setup(); shards.setup(); companions.setup(); photo.setup(); backdrop.setup(); bindStone(); gl.useProgram(prog); } catch (e) { console.error(e); root.classList.add("no-stone"); return; }
   canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  canvas.addEventListener("webglcontextrestored", () => { setup(); shards.setup(); companions.setup(); photo.setup(); bindStone(); gl.useProgram(prog); });
+  canvas.addEventListener("webglcontextrestored", () => { setup(); shards.setup(); companions.setup(); photo.setup(); backdrop.setup(); bindStone(); gl.useProgram(prog); });
   paintFaces();
   hue = faces[0].shown;
   resize();
