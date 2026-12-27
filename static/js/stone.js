@@ -140,7 +140,7 @@
   /* ---------- what each face holds ---------- */
   const projects = $$(".project");
   const lives = $$(".life");
-  projects.forEach((el, i) => { faces[i].el = el; faces[i].label = el.querySelector("h3").textContent; faces[i].src = el.dataset.facet; });
+  projects.forEach((el, i) => { faces[i].el = el; faces[i].label = el.querySelector("h3").textContent; faces[i].src = el.dataset.facet; faces[i].loop = el.dataset.loop; });
   lives.forEach((el, i) => { const f = faces[projects.length + i]; f.life = el; f.label = el.textContent; f.src = el.dataset.facet; });
 
   /* ---------- WebGL ---------- */
@@ -265,25 +265,40 @@
   }
 
   function loadFace(f) {
-    f.ready = 0; f.loaded = false; f.fit = [1, 1];
+    f.ready = 0; f.loaded = false; f.fit = [1, 1]; f.stamp = -1;
     f.tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, f.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]));
     const img = new Image();
-    img.onload = () => {
-      gl.bindTexture(gl.TEXTURE_2D, f.tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
-      // cover the triangle (1 wide, 0.866 tall) with the picture
-      const ratio = img.naturalWidth / img.naturalHeight, tall = 0.866;
-      f.fit = ratio > 1 / tall ? [1 / (tall * ratio), 1 / tall] : [1, ratio];
-      f.loaded = true;
-    };
+    img.onload = () => { if (f.stamp < 0) paint(f, img, img.naturalWidth / img.naturalHeight); };
     img.src = f.src;
+  }
+  function paint(f, picture, ratio) {
+    gl.bindTexture(gl.TEXTURE_2D, f.tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+    // cover the triangle (1 wide, 0.866 tall) with the picture
+    const tall = 0.866;
+    f.fit = ratio > 1 / tall ? [1 / (tall * ratio), 1 / tall] : [1, ratio];
+    f.loaded = true;
+  }
+  // Some faces hold a moving picture. It loads the first time its face comes
+  // forward, and only plays while that face can be seen.
+  function roll(f, on) {
+    if (calm.matches || document.readyState !== "complete") on = false;
+    if (on && !f.video) {
+      const v = f.video = document.createElement("video");
+      v.muted = v.loop = v.playsInline = true; v.preload = "auto"; v.src = f.loop;
+    }
+    const v = f.video;
+    if (!v) return;
+    if (on && v.paused) v.play().catch(() => {});
+    if (!on && !v.paused) v.pause();
+    if (on && v.readyState >= 2 && v.currentTime !== f.stamp) { f.stamp = v.currentTime; paint(f, v, v.videoWidth / v.videoHeight); }
   }
 
   /* ---------- the workshop ---------- */
@@ -565,6 +580,8 @@
     moon = shards.active || !pointer.in || (pointer.down && pointer.moved > 6) ? -1 : companions.pick(pointer.x, pointer.y, hover >= 0);
     companions.over = moon;
     if (moon >= 0) { hover = -1; canvas.classList.add("over"); }
+
+    faces.forEach((f, i) => { if (f.loop) roll(f, !shards.active && (i === s.focus || i === hover || f.focus > 0.25)); });
 
     let nearest = 0, nearestZ = -2;
     screen = faces.map((f, i) => {
