@@ -43,16 +43,20 @@ window.createMountains = (gl, tools) => {
   // Seeds are scattered as the eye sees them, so far cells are not smaller than
   // near ones: u is the angle across, v the logarithm of the distance.
   function* scatter() {
-    const seeds = [], grid = new Map(), G = 0.07, lo = Math.log(NEAR), hi = Math.log(FAR);
+    const seeds = [], grid = new Map(), G = 0.03, lo = Math.log(NEAR), hi = Math.log(FAR);
     const near = (u, v, reach, each) => {
       const n = Math.ceil(reach / G), i = Math.floor(u / G), j = Math.floor(v / G);
       for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) (grid.get((i + a) * 1000 + j + b) || []).forEach(each);
     };
-    for (let n = 0; n < 36000; n++) {
-      if (n % 400 === 0) yield;
+    for (let n = 0; n < 150000; n++) {
+      if (n % 300 === 0) yield;
       const u = (random() * 2 - 1) * WIDE, v = mix(lo, hi, random()), w = Math.exp(v);
-      const land = height(u * w, w), r = land.top > 0.12 ? 0.0235 : 0.05;
+      // coarser towards the sides, which only very wide screens show
+      const side = 1 + clamp((Math.abs(u) - 0.6) / 0.3);
       let free = true;
+      near(u, v, 0.012, (s) => { if (free && Math.hypot(s.u - u, s.v - v) < (0.012 * side + s.r) / 2) free = false; });
+      if (!free) continue;
+      const land = height(u * w, w), r = (land.top > 0.12 ? 0.012 : 0.025) * side;
       near(u, v, r, (s) => { if (free && Math.hypot(s.u - u, s.v - v) < (r + s.r) / 2) free = false; });
       if (!free) continue;
       const s = { u, v, r, from: land.from }, key = Math.floor(u / G) * 1000 + Math.floor(v / G);
@@ -61,7 +65,7 @@ window.createMountains = (gl, tools) => {
     // A cell is what remains of a square once every neighbor has taken its half.
     for (let n = 0; n < seeds.length; n++) {
       if (n % 40 === 0) yield;
-      const s = seeds[n], R = 0.11; let cell = [[-R, -R], [R, -R], [R, R], [-R, R]];
+      const s = seeds[n], R = 0.028 * (s.r > 0.025 ? 2 : s.r > 0.012 ? 1.5 : 1); let cell = [[-R, -R], [R, -R], [R, R], [-R, R]];
       const others = []; near(s.u, s.v, R * 2, (o) => { if (o !== s) others.push([o.u - s.u, o.v - s.v]); });
       others.sort((a, b) => Math.hypot(...a) - Math.hypot(...b)).forEach(([a, b]) => {
         const half = (a * a + b * b) / 2, side = (p) => p[0] * a + p[1] * b - half, out = [];
@@ -104,13 +108,21 @@ window.createMountains = (gl, tools) => {
       seeds.forEach((s) => s.cell.forEach((c) => { const e = Math.hypot(c[0] - p.x, c[1] - p.w); if (e < d) { d = e; best = c; } }));
       return { from: best, to: [p.x, height(p.x, p.w).y, -p.w] };
     });
-    const corner = (c) => { const t = tips.find((o) => Math.hypot(o.from[0] - c[0], o.from[1] - c[1]) < 1e-5); return t ? t.to : at(...c); };
+    // every corner is shared by three cells, so work each one out once
+    const known = new Map(), lit = new Map();
+    const corner = (c) => {
+      const key = Math.round(c[0] * 1e4) + "," + Math.round(c[1] * 1e4);
+      let p = known.get(key);
+      if (!p) { const t = tips.find((o) => Math.hypot(o.from[0] - c[0], o.from[1] - c[1]) < 1e-5); p = t ? t.to : at(...c); known.set(key, p); }
+      return p;
+    };
+    const shadow = (p) => { let v = lit.get(p); if (v === undefined) lit.set(p, v = shade(p)); return v; };
     yield;
     for (let n = 0; n < seeds.length; n++) {
       if (n % 20 === 0) yield;
       const s = seeds[n], ring = s.cell.map(corner), m = mul(ring.reduce(add), 1 / ring.length);
       const from = s.from >= 0 ? s.from : Math.floor(random() * 4);
-      piece(ring.map((p, i) => [m, p, ring[(i + 1) % ring.length]]), m, { high: s.from < 0 ? 0 : clamp((m[1] + 0.8) / 3.2), shade, kind: s.from < 0 ? 0 : 1, from, hue: random() }, 0.72, true);
+      piece(ring.map((p, i) => [m, p, ring[(i + 1) % ring.length]]), m, { high: s.from < 0 ? 0 : clamp((m[1] + 0.8) / 3.2), shade: shadow, kind: s.from < 0 ? 0 : 1, from, hue: random() }, 0.72, true);
     }
     // boulders
     const G = (1 + Math.sqrt(5)) / 2, ico = [[-1, G, 0], [1, G, 0], [-1, -G, 0], [1, -G, 0], [0, -1, G], [0, 1, G], [0, -1, -G], [0, 1, -G], [G, 0, -1], [G, 0, 1], [-G, 0, -1], [-G, 0, 1]].map(unit);
@@ -161,10 +173,12 @@ window.createMountains = (gl, tools) => {
     // cells rise a little under the pointer
     vec2 seen = aHome.xy * uView.xy / -aHome.z + uView.zw;
     float d = length((seen - uTouch.xy) * vec2(uView.y / uView.x, 1.));
-    float up = exp(-d * d * 42.) * uTouch.z * rise * (aLook.z < 1.5 ? 1. : 0.);
-    p.y += up * (.35 + .65 * h(11.)) * .034 * -aHome.z;
-    vec3 v = p + spin(aOff * grow * (1. - up * .12), axis, roll + up * (h(12.) - .5) * .35);
-    vN = spin(aN, axis, roll + up * (h(12.) - .5) * .8);
+    float up = exp(-d * d * 42.) * uTouch.z * rise;
+    // trees and boulders ride up on the ground beneath them, leaning a little
+    bool thing = aLook.z > 1.5;
+    p.y += up * (thing ? .9 : .35 + .65 * h(11.)) * .034 * -aHome.z;
+    vec3 v = p + spin(aOff * grow * (thing ? 1. : 1. - up * .12), axis, roll + up * (h(12.) - .5) * .35);
+    vN = spin(aN, axis, roll + up * (h(12.) - .5) * (thing ? .35 : .8));
     vLook = aLook; vEdge = aEdge; vLand = rise; vSeed = aSeed; vPos = v; vW = -v.z;
     float w = max(-v.z, .05);
     float shown = step(.0001, b);
@@ -199,7 +213,7 @@ window.createMountains = (gl, tools) => {
     outColor = vec4(clamp(col, 0., 1.) * a, a);
   }`;
   let prog, U, vao, count = 0, land = null;
-  const api = { t: 0, on: false };
+  const api = { t: 0, on: false, get pieces() { return count / 3; } };
   api.setup = () => {
     const make = (type, src) => {
       const s = gl.createShader(type);

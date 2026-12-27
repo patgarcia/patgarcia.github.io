@@ -728,5 +728,5 @@
   if (document.fonts) document.fonts.ready.then(fitWord);
   requestAnimationFrame(frame);
   // the first version of this site used ?interactive to open straight into the workshop
-  if (new URLSearchParams(location.search).has("interactive")) setTimeout(() => shards.open(), 900);
+  if (new URLSearchParams(location.search).has("interactive") || (history.state && history.state.shattered)) setTimeout(() => shards.open(), 900);
 })();

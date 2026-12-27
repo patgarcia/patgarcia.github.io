@@ -155,9 +155,15 @@ window.createShards = (gl, tools) => {
   });
 
   /* ---------- breaking and mending ---------- */
+  const inHistory = () => !!(history.state && history.state.shattered);
   api.open = (instant) => {
     if (api.active) return;
-    scrollTo({ top: 0, behavior: "auto" });
+    scrollTo({ top: 0, behavior: "instant" });
+    // a step of its own in the browser's history, so Back mends the stone
+    if (!inHistory()) {
+      history.scrollRestoration = "manual"; // Safari would jump to the last #section on the way back
+      history.pushState({ shattered: true }, "");
+    }
     document.documentElement.classList.add("in-pieces");
     panel.hidden = false;
     feed.refresh();
@@ -187,15 +193,29 @@ window.createShards = (gl, tools) => {
     pieces.forEach((p) => { p.wait = calm.matches ? 0 : Math.random() * 0.3; });
     document.documentElement.classList.remove("in-pieces");
     panel.hidden = true;
+    if (inHistory()) history.back(); // closed with Escape or the button: give the step back
   };
   function done() {
     api.active = false; api.hue = null; hovered = -1;
     onHome();
     opener.focus({ preventScroll: true });
+    if (inHistory()) api.open(); // Forward was pressed while the stone was mending
   }
   opener.addEventListener("click", () => api.open());
   $("#rebuild").addEventListener("click", api.close);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) api.close(); });
+
+  // Back does what Escape does: an open photo folds away first, then the stone mends.
+  addEventListener("popstate", () => {
+    if (inHistory()) { api.open(); return; }
+    setTimeout(() => { if (!inHistory()) history.scrollRestoration = "auto"; }, 300);
+    if (!api.active) return;
+    const stay = () => scrollTo({ top: 0, behavior: "instant" });
+    requestAnimationFrame(stay); setTimeout(stay, 60);
+    if (leaving) return;
+    if (feed.close()) history.pushState({ shattered: true }, "");
+    else api.close();
+  });
 
   /* ---------- pointing ---------- */
   function pick(x, y) {

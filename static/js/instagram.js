@@ -72,6 +72,8 @@ window.createFeed = (tools) => {
     card.close();
     closing = false;
   }
+  // True if there was a photo to close.
+  api.close = () => { const was = card.open; close(); return was; };
   card.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
   card.addEventListener("click", (e) => {
     const go = e.target.dataset.go;
