@@ -83,6 +83,7 @@ a { color: inherit; text-underline-offset: 0.2em; }
 }
 #stone.over { cursor: pointer; }
 #stone.dragging { cursor: grabbing; }
+#stone.land { cursor: default; }
 
 #tip {
   position: fixed;
@@ -300,6 +301,17 @@ h3, .contact h2 { font-size: clamp(2.25rem, 4.6vw, 4.75rem); line-height: 0.98; 
 }
 .life:hover, .life-me:hover, .life[aria-pressed="true"], .life-me[aria-pressed="true"] { text-decoration-thickness: 4px; }
 
+/* Contact: words in the sky, mountains below */
+.contact { align-items: flex-start; min-height: 100svh; padding-top: clamp(5.5rem, 13vh, 8.5rem); }
+.contact .copy { width: min(56%, 46rem); }
+@media (min-aspect-ratio: 1/1) and (max-height: 34rem) { 
+  .contact { padding-top: 4.25rem; }
+  .contact .copy { width: 100%; }
+  .contact .copy > * + * { margin-top: 0.4rem; }
+  .contact h2 { font-size: 2rem; }
+}
+.contact .made { max-width: 26rem; }
+
 footer { position: absolute; left: var(--gutter); bottom: 1.5rem; color: var(--ink-soft); font-size: 1rem; }
 
 /* Screenshots only appear in the text when there is no stone to show them. */
@@ -310,6 +322,7 @@ footer { position: absolute; left: var(--gutter); bottom: 1.5rem; color: var(--i
 .no-stone .bar { position: absolute; }
 .no-stone .copy { width: min(100%, 44rem); }
 .no-stone #moons { display: none; }
+.no-stone .contact { background: url("../img/mountains.png") center bottom / cover no-repeat; background-blend-mode: luminosity; }
 .no-stone .latest, .no-stone .project { min-height: 0; padding-block: 3rem; }
 
 /* Portrait: stone on top, words below */
@@ -334,7 +347,8 @@ footer { position: absolute; left: var(--gutter); bottom: 1.5rem; color: var(--i
   .latest .copy p:not(.lead) { font-size: 1rem; line-height: 1.4; }
   .latest .actions { gap: 0.5rem; }
   .latest .button { padding: 0.6rem 0.95rem 0.6rem 0.8rem; font-size: 1rem; }
-  .contact { padding-bottom: 14svh; min-height: 100svh; }
+  .contact { align-items: flex-start; padding-block: 6rem 0; min-height: 100svh; }
+  .contact .copy { width: 100%; }
   .lives { gap: 0 1.25rem; }
   .life, .life-me { font-size: 1.0625rem; padding: 0.3rem 0; }
   .about h2 { font-size: 1.5rem; }

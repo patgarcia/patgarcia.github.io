@@ -346,6 +346,7 @@
   const latest = companions.list;
   const backdrop = window.createBackdrop(gl, { mix, calm });
   const photo = window.createPortrait(gl, { mix, clamp, oklch, calm, src: $("#me").dataset.photo });
+  const mountains = window.createMountains(gl, { mix, clamp, add, sub, mul, dot, cross, unit, oklch, isDark, calm, FOCAL: 1 / Math.tan((15 * Math.PI) / 180), DIST: 6 });
 
   /* ---------- colour ---------- */
   function oklch(L, C, h) {
@@ -360,11 +361,13 @@
     ].map((v) => { v = clamp(v); return v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055; });
   }
   // As on the first version of this site, dark mode is the negative of light.
+  const gems = new Float32Array(24); // eight of the stone's colors, for the mountains
   function paintFaces() {
     faces.forEach((f) => {
       f.shown = f.hue + (isDark() ? 180 : 0);
       f.color = isDark() ? oklch(0.62, 0.2, f.shown) : oklch(0.74, 0.19, f.shown);
     });
+    for (let i = 0; i < 8; i++) gems.set(faces[i * 2].color, i * 3);
   }
 
   /* ---------- view ---------- */
@@ -401,7 +404,7 @@
   }
 
   /* ---------- state ---------- */
-  const hero = $(".hero"), intro = $(".intro"), how = $(".how"), net = $(".net"), pin = $(".pin"), about = $("#about"), contact = $("#contact");
+  const hero = $(".hero"), intro = $(".intro"), how = $(".how"), net = $(".net"), pin = $(".pin"), about = $("#about"), contact = $("#contact"), contactCopy = $("#contact .copy");
   let q = qUnit(qMul(qAxis([1, 0, 0], 0.35), qAxis([0, 1, 0], 0.4)));
   let velocity = [0, 0], turned = 0;
   let pos = null, size = 0, open = 0, hue = 210, seed = 1;
@@ -455,7 +458,12 @@
         s.photo = { x: s.x, y: s.y, size: s.size * 1.06 };
         s.x += portrait ? viewW * 0.35 : viewW * 0.19; s.y -= s.size * (portrait ? 0.78 : 0.86); s.size *= 0.2;
       }
-      else if (inside(contact)) { s.stage = "orbit"; s.size *= portrait ? 0.68 : 0.8; }
+      else if (inside(contact)) {
+        // the stones gather once more, then break up and become the mountains
+        s.land = true;
+        if (portrait) { s.y = -viewH * 0.12; s.size = Math.min(viewW * 0.3, viewH * 0.13); } else s.size *= 0.7;
+        if (mountains.broken() || calm.matches) { s.size = 0.001; s.gone = true; } else s.stage = "orbit";
+      }
       else s.spin = 0;
     }
     pin.style.setProperty("--open", smooth(0.3, 0.42, p) * (1 - smooth(0.86, 0.95, p)));
@@ -466,7 +474,7 @@
   const copies = $$(".copy");
   function fadeCopy() {
     copies.forEach((c) => {
-      if (!portrait) { c.style.removeProperty("--seen"); return; }
+      if (!portrait || contact.contains(c)) { c.style.removeProperty("--seen"); return; }
       const r = c.getBoundingClientRect();
       c.style.setProperty("--seen", smooth(H * 0.12, H * 0.32, r.top + Math.max(0, r.height - H * 0.55)).toFixed(3));
     });
@@ -507,7 +515,7 @@
     if (!pointer.down) return;
     pointer.down = false;
     canvas.classList.remove("dragging");
-    if (e.type === "pointerup" && pointer.moved < 6) {
+    if (e.type === "pointerup" && pointer.moved < 6 && size > 0.02) {
       const i = pick(e.clientX, e.clientY), m = companions.pick(e.clientX, e.clientY, i >= 0);
       if (m >= 0) visitLatest(m);
       else if (i >= 0) visit(i);
@@ -571,7 +579,7 @@
     }
     if (!pos) { pos = [s.x, s.y]; size = s.size * (calm.matches ? 1 : 0.2); }
     pos = [mix(pos[0], s.x, ease(5)), mix(pos[1], s.y, ease(5))];
-    size = mix(size, s.size, ease(open > 0.05 ? 9 : 4));
+    size = mix(size, s.size, ease(open > 0.05 || s.gone ? 9 : 4));
     cut = cut.map((c, i) => mix(c, cutTo[i], ease(4)));
     seed = calm.matches ? Math.round(seed) : seed;
 
@@ -595,7 +603,7 @@
     const centre = mul(flatCentre, smooth(0, 1, open));
     const world = (v) => { const w = mul(qRot(R, sub(v, centre)), size); return [w[0] + pos[0], w[1] + pos[1], w[2]]; };
 
-    hover = !shards.active && pointer.in && !(pointer.down && pointer.moved > 6) ? pick(pointer.x, pointer.y) : -1;
+    hover = !shards.active && !s.gone && pointer.in && !(pointer.down && pointer.moved > 6) ? pick(pointer.x, pointer.y) : -1;
     canvas.classList.toggle("over", hover >= 0);
 
     companions.update(dt, now, {
@@ -607,7 +615,13 @@
       ...(s.photo || {}), on: !!s.photo && !shards.active, near: about.getBoundingClientRect().top < H * 2.5, light,
       pointer: { in: pointer.in, x: (pointer.x - W / 2) / unitPx, y: (H / 2 - pointer.y) / unitPx },
     });
-    moon = shards.active || !pointer.in || (pointer.down && pointer.moved > 6) ? -1 : companions.pick(pointer.x, pointer.y, hover >= 0);
+    mountains.update(dt, {
+      on: !!s.land && !shards.active, ready: document.readyState === "complete" && scrollY > H * 0.5, below: Math.max(0, (contact.getBoundingClientRect().bottom - H) / H),
+      words: (contactCopy.offsetTop + contactCopy.offsetHeight - contact.offsetHeight + H) / H,
+      W, H, portrait, light, pointer, stones: [{ p: [...pos, 0], size }, ...latest],
+    });
+    canvas.classList.toggle("land", !!s.gone);
+    moon = shards.active || s.gone || !pointer.in || (pointer.down && pointer.moved > 6) ? -1 : companions.pick(pointer.x, pointer.y, hover >= 0);
     companions.over = moon;
     if (moon >= 0) { hover = -1; canvas.classList.add("over"); }
 
@@ -679,8 +693,10 @@
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     faces.forEach((f) => { f.tint = f.color; });
     backdrop.draw([...faces, ...latest], front, dt, now, { light, portrait, dark: isDark() });
+    mountains.draw(light, hue, gems);
     companions.draw([(FOCAL * H) / W, FOCAL, DIST], light);
     photo.draw([(FOCAL * H) / W, FOCAL, DIST], light);
+    if (size < 0.01) return;
     gl.useProgram(prog); bindStone();
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
     gl.uniform3f(uni.uCam, (FOCAL * H) / W, FOCAL, DIST);
@@ -702,9 +718,9 @@
     });
   }
 
-  try { setup(); shards.setup(); companions.setup(); photo.setup(); backdrop.setup(); bindStone(); gl.useProgram(prog); } catch (e) { console.error(e); root.classList.add("no-stone"); return; }
+  try { setup(); shards.setup(); companions.setup(); photo.setup(); mountains.setup(); backdrop.setup(); bindStone(); gl.useProgram(prog); } catch (e) { console.error(e); root.classList.add("no-stone"); return; }
   canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  canvas.addEventListener("webglcontextrestored", () => { setup(); shards.setup(); companions.setup(); photo.setup(); backdrop.setup(); bindStone(); gl.useProgram(prog); });
+  canvas.addEventListener("webglcontextrestored", () => { setup(); shards.setup(); companions.setup(); photo.setup(); mountains.setup(); backdrop.setup(); bindStone(); gl.useProgram(prog); });
   paintFaces();
   hue = faces[0].shown;
   resize();
