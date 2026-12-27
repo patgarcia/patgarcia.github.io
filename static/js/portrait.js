@@ -1,11 +1,11 @@
 /*
   The photo in "about": a hexagon, the outline of the stone, cut into small
-  triangles. They fly in, line up by color, then find their place in the picture.
+  triangles. They fall into place in one movement, and burst apart the same way.
 */
 window.createPortrait = (gl, tools) => {
   "use strict";
   const { mix, clamp, oklch, calm, src } = tools;
-  const N = 33, STRIDE = 13, LEAD = 0.9, TOTAL = 3.7;
+  const N = 33, STRIDE = 11, IN = 1.5, OUT = 0.6; // seconds
   const corner = (k) => [Math.sin((k * Math.PI) / 3), Math.cos((k * Math.PI) / 3)];
 
   /* ---------- pieces ---------- */
@@ -20,58 +20,45 @@ window.createPortrait = (gl, tools) => {
   const middles = pieces.map((p) => [(p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3]);
   const verts = new Float32Array(pieces.length * 3 * STRIDE);
 
-  // Read the color under every piece and give the pieces places in that order.
+  // Read the color under every piece.
   function sort(img) {
     const S = 128, c = document.createElement("canvas"); c.width = c.height = S;
     const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, S, S);
     const px = g.getImageData(0, 0, S, S).data;
     const color = middles.map(([x, y]) => { const o = (Math.min(S - 1, ((0.5 - y / 2) * S) | 0) * S + Math.min(S - 1, ((0.5 + x / 2) * S) | 0)) * 4; return [px[o] / 255, px[o + 1] / 255, px[o + 2] / 255]; });
-    const rank = color.map((c, i) => [c[0] - c[2] + (c[0] + c[1] + c[2]) * 0.12, i]).sort((a, b) => a[0] - b[0]);
-    const slots = middles.map((m, i) => [m[0] + m[1] * 0.12, i]).sort((a, b) => a[0] - b[0]);
-    const slot = []; rank.forEach(([, i], n) => { slot[i] = middles[slots[n][1]]; });
     pieces.forEach((p, i) => {
       const seed = Math.random();
-      p.forEach((v, k) => verts.set([v[0] - middles[i][0], v[1] - middles[i][1], ...middles[i], ...slot[i], ...color[i], +(k === 0), +(k === 1), +(k === 2), seed], (i * 3 + k) * STRIDE));
+      p.forEach((v, k) => verts.set([v[0] - middles[i][0], v[1] - middles[i][1], ...middles[i], ...color[i], +(k === 0), +(k === 1), +(k === 2), seed], (i * 3 + k) * STRIDE));
     });
   }
 
   /* ---------- drawing ---------- */
   const VERT = `#version 300 es
-  layout(location=0) in vec2 aOff; layout(location=1) in vec2 aHome; layout(location=2) in vec2 aSlot;
-  layout(location=3) in vec3 aColor; layout(location=4) in vec3 aBary; layout(location=5) in float aSeed;
-  uniform vec3 uCam, uAt; uniform vec2 uTilt; uniform float uSize, uT, uGone; uniform vec3 uRings[6];
+  layout(location=0) in vec2 aOff; layout(location=1) in vec2 aHome;
+  layout(location=2) in vec3 aColor; layout(location=3) in vec3 aBary; layout(location=4) in float aSeed;
+  uniform vec3 uCam, uAt; uniform vec2 uTilt; uniform float uSize, uGone; uniform vec3 uRings[6];
   out vec3 vBary, vColor; out vec2 vUv, vHome; out float vLand, vLight, vShow, vSeed;
   float h(float n) { return fract(sin(n * 127.1 + aSeed * 311.7) * 43758.5453); }
   vec3 spin(vec3 v, vec3 k, float a) { return v * cos(a) + cross(k, v) * sin(a) + k * dot(k, v) * (1. - cos(a)); }
   void main() {
-    // out of the dark, into a row of colors
-    float a = smoothstep(0., 1., clamp((uT - aSeed * .35) / .75, 0., 1.));
+    // One path for both ways: out when the photo leaves, back in when it returns.
+    // The square makes every piece slow down as it arrives.
+    float g = clamp(uGone * 1.35 - aSeed * .35, 0., 1.); g *= g;
     float turn = 6.283 * h(1.);
     vec3 far = vec3(cos(turn), sin(turn), h(2.) * 2. - .6) * (1.5 + 1.6 * h(3.));
-    vec3 p = mix(far, vec3(aSlot, 0.), a);
-    // and on to the picture, from the middle outwards
-    float b = clamp((uT - 1.15 - length(aHome) * .75 - h(4.) * .45) / 1.2, 0., 1.);
-    b = b * b * (3. - 2. * b);
-    float lift = sin(b * 3.1416);
-    p = mix(p, vec3(aHome, 0.), b);
-    p.xy += vec2(-(aHome - aSlot).y, (aHome - aSlot).x) * lift * (.35 * h(5.) - .1);
-    p.z += lift * (.25 + .65 * h(6.));
-    // scattering again when a glimpse takes the stage
-    float g = uGone * uGone;
-    p += far * g * (.5 + h(7.));
+    vec3 p = vec3(aHome, 0.) + far * g * (.5 + h(7.));
     float wave = 0.;
     for (int i = 0; i < 6; i++) { float d = distance(aHome, uRings[i].xy) - uRings[i].z * 1.1; wave += exp(-d * d * 90.) * exp(-uRings[i].z * 2.6); }
-    wave *= b; p.z += wave * .09;
-    float loose = max(max(1. - a, lift), max(g, 0.));
+    wave *= 1. - g; p.z += wave * .09;
     vec3 axis = normalize(vec3(h(8.) - .5, h(9.) - .5, .3 * h(10.) + .01));
-    vec3 o = spin(vec3(aOff * (1. - .25 * lift), 0.), axis, loose * (4. + 5. * h(11.)) + wave * .2);
-    vec3 n = spin(vec3(0., 0., 1.), axis, loose * (4. + 5. * h(11.)) + wave * .2);
+    vec3 o = spin(vec3(aOff, 0.), axis, g * (4. + 5. * h(11.)) + wave * .2);
+    vec3 n = spin(vec3(0., 0., 1.), axis, g * (4. + 5. * h(11.)) + wave * .2);
     vec3 v = p + o;
     v = vec3(v.x * cos(uTilt.x) + v.z * sin(uTilt.x), v.y, v.z * cos(uTilt.x) - v.x * sin(uTilt.x));
     v = vec3(v.x, v.y * cos(uTilt.y) - v.z * sin(uTilt.y), v.z * cos(uTilt.y) + v.y * sin(uTilt.y));
     v = v * uSize + uAt;
-    vBary = aBary; vColor = aColor; vUv = (aHome + aOff) * vec2(.5, .5) + .5; vHome = aHome + aOff; vLand = b * (1. - g); vSeed = aSeed;
-    vLight = abs(n.z) * .55 + .45 + wave * .22; vShow = smoothstep(0., .25, a) * (1. - smoothstep(.45, 1., uGone));
+    vBary = aBary; vColor = aColor; vUv = (aHome + aOff) * vec2(.5, .5) + .5; vHome = aHome + aOff; vLand = 1. - g; vSeed = aSeed;
+    vLight = abs(n.z) * .55 + .45 + wave * .22; vShow = 1. - smoothstep(.45, 1., uGone);
     float w = max(uCam.z - v.z, .05);
     gl_Position = vec4(v.x * uCam.x, v.y * uCam.y, (w - uCam.z) * .2 * w, w);
   }`;
@@ -116,19 +103,19 @@ window.createPortrait = (gl, tools) => {
     gl.attachShader(prog, make(gl.VERTEX_SHADER, VERT)); gl.attachShader(prog, make(gl.FRAGMENT_SHADER, FRAG));
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-    U = Object.fromEntries(["uCam", "uAt", "uTilt", "uSize", "uT", "uGone", "uRings", "uTint", "uLight"].map((k) => [k, gl.getUniformLocation(prog, k)]));
+    U = Object.fromEntries(["uCam", "uAt", "uTilt", "uSize", "uGone", "uRings", "uTint", "uLight"].map((k) => [k, gl.getUniformLocation(prog, k)]));
     buffer = gl.createBuffer(); tex = gl.createTexture(); ready = false;
     if (img) fill();
   };
 
   /* ---------- every frame ---------- */
-  let t = 0, gone = 1, at = [0, 0, 0], tilt = [0, 0], last = null, next = 0;
+  let gone = 1, at = [0, 0, 0], tilt = [0, 0], last = null, next = 0;
   const rings = new Float32Array(18).fill(9);
   // on: the photo has the stage. x, y: the pointer, from -1 to 1 across the picture.
   api.update = (dt, now, s) => {
     if (s.near && !img && !api.asked) { api.asked = true; const i = new Image(); i.onload = () => { img = i; sort(i); fill(); }; i.src = src; }
-    if (s.on && ready) { if (gone >= 1) t = calm.matches ? TOTAL : 0; gone = Math.max(0, gone - dt * 2.4); if (gone > 0 && t === 0) gone = 0; t = Math.min(TOTAL, t + dt * LEAD); }
-    else gone = calm.matches ? 1 : Math.min(1, gone + dt * 1.7);
+    const aim = s.on && ready ? 0 : 1;
+    gone = calm.matches ? aim : aim ? Math.min(1, gone + dt / OUT) : Math.max(0, gone - dt / IN);
     if (s.on) { at = [s.x, s.y, 0]; api.size = s.size; }
     const ease = 1 - Math.exp(-dt * 4);
     tilt = [mix(tilt[0], calm.matches ? 0 : s.light[0] * 0.13 + Math.sin(now / 2300) * 0.04, ease), mix(tilt[1], calm.matches ? 0 : -(s.light[1] - 0.7) * 0.1, ease)];
@@ -140,12 +127,12 @@ window.createPortrait = (gl, tools) => {
   api.draw = (cam, light) => {
     if (!ready || gone >= 1) return;
     gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    [2, 2, 2, 3, 3, 1].reduce((off, n, loc) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, STRIDE * 4, off * 4); return off + n; }, 0);
+    [2, 2, 3, 3, 1].reduce((off, n, loc) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, STRIDE * 4, off * 4); return off + n; }, 0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.uniform3f(U.uCam, ...cam); gl.uniform3f(U.uAt, ...at); gl.uniform2f(U.uTilt, ...tilt); gl.uniform1f(U.uSize, api.size);
-    gl.uniform1f(U.uT, t); gl.uniform1f(U.uGone, gone); gl.uniform3fv(U.uRings, rings); gl.uniform3f(U.uTint, ...oklch(0.68, 0.19, api.hue)); gl.uniform2f(U.uLight, light[0], light[1]);
+    gl.uniform1f(U.uGone, gone); gl.uniform3fv(U.uRings, rings); gl.uniform3f(U.uTint, ...oklch(0.68, 0.19, api.hue)); gl.uniform2f(U.uLight, light[0], light[1]);
     gl.drawArrays(gl.TRIANGLES, 0, pieces.length * 3);
-    [3, 4, 5].forEach((l) => gl.disableVertexAttribArray(l));
+    [3, 4].forEach((l) => gl.disableVertexAttribArray(l));
     gl.clear(gl.DEPTH_BUFFER_BIT); // the small stone always sits in front
   };
   return api;
