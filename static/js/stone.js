@@ -328,6 +328,7 @@
     FOCAL: 1 / Math.tan((15 * Math.PI) / 180), DIST: 6,
   });
   const latest = companions.list;
+  const photo = window.createPortrait(gl, { mix, clamp, oklch, calm, src: $("#me").dataset.photo });
 
   /* ---------- colour ---------- */
   function oklch(L, C, h) {
@@ -387,7 +388,7 @@
   let q = qUnit(qMul(qAxis([1, 0, 0], 0.35), qAxis([0, 1, 0], 0.4)));
   let velocity = [0, 0], turned = 0;
   let pos = null, size = 0, open = 0, hue = 210, seed = 1;
-  let life = 0, hover = -1, focused = -1, starred = -1, screen = [];
+  let life = -1, hover = -1, focused = -1, starred = -1, screen = [];
   let cut = V.map(() => 0), cutTo = V.map(() => (Math.random() - 0.5) * 0.12);
   const pointer = { x: 0, y: 0, in: false, down: false, moved: 0, sx: 0, sy: 0 };
   let light = [-0.4, 0.8], glow = [0, 0], moon = -1;
@@ -431,7 +432,12 @@
         s.anchor = [s.x, s.y]; s.big = s.size * (portrait ? 1 : 1.08);
         s.x += portrait ? viewW * 0.37 : viewW * 0.2; s.y += s.size * (portrait ? 0.72 : 0.95); s.size *= 0.2;
       } else if (i >= 0) s.focus = i;
-      else if (inside(about)) s.focus = projects.length + life;
+      else if (inside(about) && life >= 0) s.focus = projects.length + life;
+      else if (inside(about)) {
+        // my photo takes the stage and the stone looks on
+        s.photo = { x: s.x, y: s.y, size: s.size * 1.06 };
+        s.x += portrait ? viewW * 0.35 : viewW * 0.19; s.y -= s.size * (portrait ? 0.78 : 0.86); s.size *= 0.2;
+      }
       else if (inside(contact)) { s.stage = "orbit"; s.size *= portrait ? 0.68 : 0.8; }
       else s.spin = 0;
     }
@@ -514,9 +520,11 @@
   function showLife(i) {
     life = i;
     lives.forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+    $("#me").setAttribute("aria-pressed", i < 0);
   }
   lives.forEach((b, i) => b.addEventListener("click", () => showLife(i)));
-  showLife(0);
+  $("#me").addEventListener("click", () => showLife(-1));
+  showLife(-1);
 
   $("#recut").addEventListener("click", () => {
     cutTo = V.map(() => (Math.random() - 0.5) * 0.52);
@@ -577,6 +585,11 @@
       W, H, viewW, viewH, portrait, light, stage: s.stage, focused: s.star, hidden: shards.active,
       anchor: s.anchor || pos, size: s.big || 0, main: size,
     });
+    const unitPx = H / viewH;
+    photo.update(dt, now, {
+      ...(s.photo || {}), on: !!s.photo && !shards.active, near: about.getBoundingClientRect().top < H * 2.5, light,
+      pointer: { in: pointer.in, x: (pointer.x - W / 2) / unitPx, y: (H / 2 - pointer.y) / unitPx },
+    });
     moon = shards.active || !pointer.in || (pointer.down && pointer.moved > 6) ? -1 : companions.pick(pointer.x, pointer.y, hover >= 0);
     companions.over = moon;
     if (moon >= 0) { hover = -1; canvas.classList.add("over"); }
@@ -613,7 +626,8 @@
 
     // the room takes the colour of the face in front
     if (s.star >= 0 && !shards.active) hue += ((((latest[s.star].hue - hue) % 360) + 540) % 360 - 180) * ease(4);
-    const lead = shards.active || s.star >= 0 ? -1 : s.focus >= 0 ? s.focus : open > 0.4 ? hover : nearest;
+    if (s.photo && !shards.active) hue += ((((photo.hue - hue) % 360) + 540) % 360 - 180) * ease(4);
+    const lead = shards.active || s.star >= 0 || s.photo ? -1 : s.focus >= 0 ? s.focus : open > 0.4 ? hover : nearest;
     if (lead >= 0) {
       const d = ((((faces[lead].shown - hue) % 360) + 540) % 360) - 180;
       hue += d * ease(s.focus >= 0 ? 4 : 1.6);
@@ -642,6 +656,7 @@
     if (gl.isContextLost()) return;
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     companions.draw([(FOCAL * H) / W, FOCAL, DIST], light);
+    photo.draw([(FOCAL * H) / W, FOCAL, DIST], light);
     gl.useProgram(prog); bindStone();
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
     gl.uniform3f(uni.uCam, (FOCAL * H) / W, FOCAL, DIST);
@@ -660,9 +675,9 @@
     });
   }
 
-  try { setup(); shards.setup(); companions.setup(); bindStone(); gl.useProgram(prog); } catch (e) { console.error(e); root.classList.add("no-stone"); return; }
+  try { setup(); shards.setup(); companions.setup(); photo.setup(); bindStone(); gl.useProgram(prog); } catch (e) { console.error(e); root.classList.add("no-stone"); return; }
   canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  canvas.addEventListener("webglcontextrestored", () => { setup(); shards.setup(); companions.setup(); bindStone(); gl.useProgram(prog); });
+  canvas.addEventListener("webglcontextrestored", () => { setup(); shards.setup(); companions.setup(); photo.setup(); bindStone(); gl.useProgram(prog); });
   paintFaces();
   hue = faces[0].shown;
   resize();

@@ -287,7 +287,7 @@ h3, .contact h2 { font-size: clamp(2.25rem, 4.6vw, 4.75rem); line-height: 0.98; 
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; padding-top: 0.5rem; }
 
 .lives { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 0; list-style: none; }
-.life {
+.life, .life-me {
   padding: 0.5rem 0;
   border: 0;
   background: none;
@@ -298,13 +298,14 @@ h3, .contact h2 { font-size: clamp(2.25rem, 4.6vw, 4.75rem); line-height: 0.98; 
   text-underline-offset: 0.3em;
   cursor: pointer;
 }
-.life:hover, .life[aria-pressed="true"] { text-decoration-thickness: 4px; }
+.life:hover, .life-me:hover, .life[aria-pressed="true"], .life-me[aria-pressed="true"] { text-decoration-thickness: 4px; }
 
 footer { position: absolute; left: var(--gutter); bottom: 1.5rem; color: var(--ink-soft); font-size: 1rem; }
 
 /* Screenshots only appear in the text when there is no stone to show them. */
 .flat-image { display: none; width: 100%; height: auto; }
 .no-stone .flat-image { display: block; }
+.no-stone .about .flat-image { max-width: 24rem; clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%); }
 .no-stone #stone, .no-stone .how, .no-stone .net, .no-stone .lives { display: none; }
 .no-stone .bar { position: absolute; }
 .no-stone .copy { width: min(100%, 44rem); }
@@ -335,7 +336,7 @@ footer { position: absolute; left: var(--gutter); bottom: 1.5rem; color: var(--i
   .latest .button { padding: 0.6rem 0.95rem 0.6rem 0.8rem; font-size: 1rem; }
   .contact { padding-bottom: 14svh; min-height: 100svh; }
   .lives { gap: 0 1.25rem; }
-  .life { font-size: 1.0625rem; padding: 0.3rem 0; }
+  .life, .life-me { font-size: 1.0625rem; padding: 0.3rem 0; }
   .about h2 { font-size: 1.5rem; }
 }
 
