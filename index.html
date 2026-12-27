@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="no-stone">
+<html lang="en" class="no-stone" data-theme="dark">
 
 <head>
 	<meta charset="UTF-8">
@@ -8,16 +8,8 @@
 	<meta name="description" content="Patricio Garcia's portfolio is a stone with twenty faces. Turn it, unfold it, and look inside.">
 	<link rel="canonical" href="https://patricio.work/">
 
-	<script>
-		// Runs before first paint so the page never flashes the wrong theme.
-		(function () {
-			var saved = null;
-			try { saved = localStorage.getItem("theme"); } catch (e) {}
-			var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-			document.documentElement.dataset.theme = dark ? "dark" : "light";
-			document.documentElement.classList.remove("no-stone");
-		})();
-	</script>
+	<!-- Runs before first paint. Without JavaScript the page stays flat. -->
+	<script>document.documentElement.classList.remove("no-stone");</script>
 
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,7 +52,7 @@
 			<a href="#portfolio">Projects</a>
 			<a href="#about">About</a>
 			<a href="#contact">Contact</a>
-			<button type="button" id="theme" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 2v20l-9-5V7z" fill="currentColor"/></svg></button>
+			<button type="button" id="theme" aria-label="Dark mode" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 2v20l-9-5V7z" fill="currentColor"/></svg></button>
 		</nav>
 	</header>
 

@@ -22,7 +22,6 @@
   showTheme();
   themeButton.addEventListener("click", () => {
     root.dataset.theme = isDark() ? "light" : "dark";
-    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* private mode */ }
     showTheme();
     paintFaces();
   });
