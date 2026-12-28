@@ -212,14 +212,14 @@ window.createCompanions = (gl, tools) => {
   /* ---------- the full video ---------- */
   const theater = document.querySelector("#theater"), screen = theater.querySelector("video"), player = theater.querySelector("iframe");
   document.querySelectorAll("[data-watch]").forEach((b) => b.addEventListener("click", () => {
-    const from = b.closest(".latest");
+    const from = b.closest(".latest, .project");
     theater.querySelector("h2").textContent = from.querySelector("h3").textContent;
     theater.querySelector("p").textContent = b.dataset.note;
     const [host, id] = b.dataset.watch.split(":"), embed = { youtube: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, wistia: `https://fast.wistia.net/embed/iframe/${id}?autoPlay=true&playerColor=6b4bd6` }[host];
     screen.hidden = !!embed; player.hidden = !embed;
     theater.showModal();
     if (embed) player.src = embed;
-    else { screen.poster = from.dataset.still; screen.src = b.dataset.watch; screen.play().catch(() => {}); }
+    else { screen.poster = from.dataset.still || from.dataset.facet; screen.src = b.dataset.watch; screen.play().catch(() => {}); }
   }));
   theater.addEventListener("close", () => { screen.pause(); screen.removeAttribute("src"); screen.load(); player.removeAttribute("src"); });
   theater.addEventListener("click", (e) => { if (e.target === theater) theater.close(); });

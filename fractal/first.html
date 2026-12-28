@@ -5,9 +5,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The first fractal tree | Patricio Garcia</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="../static/img/favicon/favicon-32x32.png">
+    <link rel="stylesheet" href="../static/css/line.css">
     <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            min-height: 100svh;
+            margin: 0;
+            padding: 1rem 0 2rem;
+            box-sizing: border-box;
+            color: #000;
+            background: #fff;
+        }
         #cvx {
-            width: 500px;
+            width: min(500px, 100%);
             height: auto;
             transform: rotate(180deg);
         }
@@ -15,7 +30,12 @@
 </head>
 
 <body>
-    <canvas id="cvx" width=500 height=500></canvas>
+    <canvas id="cvx" width=500 height=500 role="img" aria-label="A tree of black lines, each branch splitting in two"></canvas>
+    <form class="lines" autocomplete="off">
+        <label><input type="range" name="angle" min="0" max="120" step="0.5" value="22.5">Angle</label>
+        <label><input type="range" name="reach" min="0.5" max="0.84" step="0.005" value="0.8">Length</label>
+        <label><input type="range" name="splits" min="0" max="12" step="1" value="10">Splits</label>
+    </form>
     <script>
         const degToRad = deg => deg * Math.PI / 180;
         const radToDeg = rad => deg * 180 / Math.PI;
@@ -30,11 +50,16 @@
 
         let c = document.getElementById('cvx');
         let ctx = c.getContext('2d');
+        // sharp on every screen; the drawing still thinks in 500 by 500
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        c.width = c.height = 500 * dpr;
+        const lines = document.querySelector('.lines');
+        const val = name => Number(lines.elements[name].value);
 
         let counter = 0;
         let yVals = [];
         let amp_val = 510;
-        for (let i = 1; i < c.width * 2; i++) {
+        for (let i = 1; i < 1000; i++) {
             let [y, unitSine] = sineY(x = i, amp = amp_val, freq = 4, damp = .5);
             amp_val -= 0.5;
             if (Math.abs(unitSine) == 1) {
@@ -46,41 +71,41 @@
             // ctx.rect(i, y + c.height / 2, 2, 2);
         }
 
-        ctx.translate(c.offsetWidth / 2, 0)
-
-        function branch(size, angle, scale) {
+        function branch(size, angle, scale, splits) {
             let stroke = ctx.strokeRect(0, 0, 1, size);
-            // the size here determines the bifurcation cap
-            // make this dynamic with user input, 10 works well
-            if (size < 10) return;
+            // how many times it still splits: 10 works well
+            if (splits < 1) return;
             ctx.save();
             ctx.translate(0, size);
             ctx.rotate(-angle);
-            branch(size * scale, angle, scale);
+            branch(size * scale, angle, scale, splits - 1);
             ctx.rotate(2 * angle);
-            branch(size * scale, angle, scale);
+            branch(size * scale, angle, scale, splits - 1);
             ctx.restore();
         }
 
         yVals.reverse();
-        yValsCopy = [...yVals];
+
+        // 8 is where the bounce comes to rest, on the angle the line is set to
+        function drawTree(yVal) {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, 500, 500);
+            ctx.translate(250, 0);
+            const rest = degToRad(val('angle'));
+            branch(80, rest * 8 / (8 + yVal), val("reach"), val('splits'));
+        }
+        lines.addEventListener('input', () => { if (!yVals.length) drawTree(0); });
+        lines.addEventListener('submit', e => e.preventDefault());
+
         window.onload = function() {
 
             function drawTreeBounce(step) {
                 if (yVals.length) {
-                    ctx.resetTransform();
-                    ctx.clearRect(0, 0, c.width, c.height);
-                    ctx.translate(c.offsetWidth / 2, 0)
-
-                    yVal = yVals.pop();
-                    let branchAngle = Math.PI / (8 + yVal);
-                    if (!(branchAngle == NaN)) {
-                        branch(80, branchAngle, .8);
-                    }
-                    // console.log('branchAngle', branchAngle, 'yVal', yVal, '8 + yVal', 8 + yVal);
+                    drawTree(yVals.pop());
                     window.requestAnimationFrame(drawTreeBounce);
                 }
             }
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) yVals = [0];
             window.requestAnimationFrame(drawTreeBounce);
         }
     </script>

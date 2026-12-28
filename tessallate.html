@@ -4,10 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>tes·sel·late | Patricio Garcia</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="./static/img/favicon/favicon-32x32.png">
     <script src="./static/js/two.min.js"></script>
-    <!-- <script src="./static/js/"></script> -->
     <link rel="stylesheet" href="./static/css/reset.css">
+    <link rel="stylesheet" href="./static/css/line.css">
     <style>
         .two-container {
             opacity: 0;
@@ -32,20 +33,45 @@
             transition: background 1s;
         }
         
-        #mouse-coordinates-hud {
-            position: fixed;
-            right: 0;
-            top: 20px;
-            background: linear-gradient(45deg, #999 0%, #DDD 50%);
-            padding: 10px 20px;
-            min-width: 85px;
+        body {
+            display: flow-root;
+            overflow-x: hidden;
+            color: #000;
+        }
+        
+        h1 {
+            margin: 1rem 0 0.25rem;
+            text-align: center;
+        }
+        
+        body.inverted {
+            color: #fff;
+        }
+        
+        #invert {
+            display: block;
+            min-height: 44px;
+            margin: 0.25rem auto 0;
+            padding: 0 1rem;
+            border: 0;
+            background: none;
+            color: inherit;
+            font: 400 0.875rem/1.2 "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+            text-decoration: underline;
+            text-underline-offset: 0.3em;
+            cursor: pointer;
         }
     </style>
 
 </head>
 
 <body>
-
+    <form class="lines" autocomplete="off">
+        <label><input type="range" name="size" min="110" max="420" step="5" value="200">Size</label>
+        <label><input type="range" name="amount" min="1" max="500" step="1" value="200">Amount</label>
+        <label><input type="range" name="color" min="0" max="1" step="0.01" value="0">Color</label>
+    </form>
+    <button type="button" id="invert" aria-pressed="false">Invert</button>
 </body>
 <script>
     
@@ -210,10 +236,16 @@
         currentColor = generateRainbowColors(colorSteps, currentColor);
     });
 
-    let webColors = rainbowColors;
-
-    // desaturate tessellate
-    webColors = webColors.map(color => desaturateRGBAString(color));
+    // 0 is the original gray, 1 the full rainbow
+    const lines = document.querySelector('.lines');
+    const val = name => Number(lines.elements[name].value);
+    const colorAt = i => {
+        const color = rainbowColors[i % rainbowColors.length];
+        const [r, g, b, a] = rgbaNumsFromString(color);
+        const gray = Math.floor(desaturateRGB(r, g, b));
+        const mix = c => Math.round(gray + (c - gray) * val('color'));
+        return rgbaStringFromNums(mix(r), mix(g), mix(b), a);
+    }
 
     //Color desaturation
     function desaturateRGB(r, g, b) {
@@ -340,12 +372,12 @@
     // Two.js container
     const container = document.createElement('div');
     container.className = 'two-container';
-    document.body.appendChild(container);
+    document.body.insertBefore(container, lines);
 
     // title
     let title = document.createElement('h1');
     title.innerText = "tes·sel·late";
-    document.body.appendChild(title);
+    document.body.insertBefore(title, lines);
 
     // Two.js initialization
     const two = new Two({
@@ -357,32 +389,19 @@
     // Mount two object
     two.appendTo(container)
 
-    // const density = tessallationDensity();
-    const density = 200; //200
+    let density = val('size'); //200
 
     // randomStart
     let randomStart = Math.floor(Math.random() * 8) / 10;
     let randomEnd = randomStart + 0.2;
 
-    // generate initial point within 0 and 0.8 (randomStart) for both axes
-    const P1 = point(
-        getRandomDecimal(start = randomStart, stop = randomStart) * density,
-        getRandomDecimal(start = randomStart, stop = randomStart) * density
-    );
-    // generate subsequent point 0.2 decimals from randomStart in both axes
-    const P2 = point(
-        getRandomDecimal(start = randomEnd, stop = randomEnd) * density,
-        getRandomDecimal(start = randomEnd, stop = randomEnd) * density
-    );
-
-    const initLine = lineFactory(P1, P2)
-
     let tessellateCounter = 0;
-    // let tessellationLimit = Math.floor(window.innerWidth / 5);
-    let tessellationLimit = Math.floor(window.innerWidth / 4.5);
-    tessellationLimit = tessellationLimit < 100 ? 100 : tessellationLimit;
-    console.log(tessellationLimit);
+    // As many as fill the window, up to what the line allows
+    let tessellationLimit = Math.min(500, Math.max(100, Math.floor(window.innerWidth / 4.5)));
+    lines.elements.amount.value = tessellationLimit;
     let colorCounter = 0;
+    let inverted = false;
+    let containerTop = 0;
 
 
     /*=====================
@@ -392,7 +411,7 @@
     // Creates Polygon path and calls Tessellate 
     const pathCreator = (line, P1, P2, oppEpsilon, directionSign = 1) => {
         // CODE THAT CHECKS FOR ELEMENT FROM POINT (X,Y)
-        let pathNode = document.elementFromPoint(oppEpsilon.x, oppEpsilon.y);
+        let pathNode = document.elementFromPoint(oppEpsilon.x, oppEpsilon.y + containerTop);
         let nodeString = pathNode ? pathNode.toString() : null;
 
         if ((nodeString == "[object SVGSVGElement]") && tessellateCounter < tessellationLimit) {
@@ -403,7 +422,7 @@
             const opp = getOrthogonalProjectionPoint(line, randomDistance * density, projectionDirection = directionSign * line.direction, percentage = percentage, startLim = 0.5, endLim = 0.5);
 
             if (pointWithinWindow(oppEpsilon)) {
-                const webColor = webColors[colorCounter % webColors.length];
+                const webColor = inverted ? invertColors(colorAt(colorCounter)) : colorAt(colorCounter);
                 const path = createPath([P1, P2, opp]);
 
                 path.fill = webColor;
@@ -420,7 +439,6 @@
                 currentElem.style.opacity = 0;
 
                 path.color = webColor;
-                path.bw = desaturateRGBAString(webColor);
                 currentElem.onclick = () => {
                     if (clickedElem != path) {
                         clickedElem = path;
@@ -471,19 +489,27 @@
 
     }
 
-    tessellate(initLine);
+    // Lay the triangles out from the first line, then centre them
+    function layOut() {
+        two.clear();
+        window.scrollTo(0, 0);
+        tessellateCounter = 0;
+        colorCounter = 0;
+        density = val('size');
+        tessellationLimit = val('amount');
+        two.scene.translation.x = 0;
+        two.update();
+        containerTop = container.getBoundingClientRect().top;
+        const from = randomStart * density, to = randomEnd * density;
+        tessellate(lineFactory(point(from, from), point(to, to)));
+        const xs = [];
+        for (const path of Array.from(two.scene.children)) for (const v of Array.from(path.vertices)) xs.push(v.x + path.translation.x);
+        const left = Math.min(...xs), right = Math.max(...xs);
+        if (right - left < window.innerWidth) two.scene.translation.x = (window.innerWidth - left - right) / 2;
+        two.update();
+    }
+    layOut();
 
-
-    /*==============
-      MOUSE DISPLAY
-     ==============*/
-    let mouseCoordinatesHUD = document.createElement('div')
-    mouseCoordinatesHUD.id = 'mouse-coordinates-hud';
-    mouseCoordinatesHUD.innerText = `x: \n y: `
-    document.body.appendChild(mouseCoordinatesHUD);
-    window.onmousemove = e => {
-        mouseCoordinatesHUD.innerText = `x: ${e.pageX} \n y: ${e.pageY}`
-    };
 
     /*==========
       DARK MODE
@@ -500,16 +526,46 @@
             })
             // console.log(document.body.style.background)
         document.body.style.background = invertColors(document.body.style.background);
+        inverted = !inverted;
+        document.body.classList.toggle('inverted', inverted);
+        document.querySelector('#invert').setAttribute('aria-pressed', inverted);
     }
+
+    document.querySelector('#invert').onclick = twoJSChildrenColorNegative;
+
+    /*==========
+      THE LINES
+     ==========*/
+    const reveal = () => two.scene.children.forEach(child => child._renderer.elem.style.opacity = 1);
+    let waiting = 0;
+    lines.addEventListener('submit', e => e.preventDefault());
+    lines.addEventListener('input', e => {
+        if (e.target.name === 'color') {
+            two.scene.children.forEach((child, i) => {
+                child.color = inverted ? invertColors(colorAt(i)) : colorAt(i);
+                child.fill = child.clickSelected ? darkenColor255(child.color, 0.7) : child.color;
+                child.stroke = darkenColor(child.color, 0.025);
+            });
+            return;
+        }
+        // once per frame is plenty while a circle is being dragged
+        cancelAnimationFrame(waiting);
+        waiting = requestAnimationFrame(() => { layOut(); reveal(); });
+    });
+    let width = window.innerWidth;
+    window.addEventListener('resize', () => {
+        if (window.innerWidth === width) return;
+        width = two.width = window.innerWidth;
+        layOut();
+        reveal();
+    });
 
     //window ready
     window.onload = () => {
 
-
-        console.log('window ready', performance.now());
         // Two container top margin and children downpour
         let container = document.querySelector('.two-container');
-        container.style.marginTop = '80px';
+        container.style.marginTop = '48px';
         two.scene.children.forEach(child => {
             let currentTranslationY = child.translation.y;
             child.translation.y = -(Math.random() * 200) - 200;
@@ -519,65 +575,7 @@
             }, Math.random() * 300 + 200);
         });
         container.style.opacity = 1;
-
-
-        /*=============================
-          Logic to download tessellate
-        ==============================*/
-        var btn = document.querySelector('button');
-        var svg = document.querySelector('svg');
-        var canvas = document.querySelector('canvas');
-
-        function triggerDownload (imgURI) {
-        var evt = new MouseEvent('click', {
-            view: window,
-            bubbles: false,
-            cancelable: true
-        });
-
-        var a = document.createElement('a');
-        a.setAttribute('download', 'MY_COOL_IMAGE.png');
-        a.setAttribute('href', imgURI);
-        a.setAttribute('target', '_blank');
-
-        a.dispatchEvent(evt);
-        }
-
-        btn.addEventListener('click', function () {
-        var canvas = document.getElementById('canvas');
-        var ctx = canvas.getContext('2d');
-        var data = (new XMLSerializer()).serializeToString(svg);
-        var DOMURL = window.URL || window.webkitURL || window;
-
-        var img = new Image();
-        var svgBlob = new Blob([data], {type: 'image/svg+xml;charset=utf-8'});
-        var url = DOMURL.createObjectURL(svgBlob);
-
-        img.onload = function () {
-            ctx.drawImage(img, 0, 0);
-            DOMURL.revokeObjectURL(url);
-
-            var imgURI = canvas
-                .toDataURL('image/png')
-                .replace('image/png', 'image/octet-stream');
-
-            triggerDownload(imgURI);
-        };
-
-        img.src = url;
-        });
-
     }
 </script>
-<button onclick='twoJSChildrenColorNegative();'>Invert Colors</button>
-
-<button>svg to png</button>
-
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="200" height="200">
-  <rect x="10" y="10" width="50" height="50" />
-  <text x="0" y="100">Look, i'm cool</text>
-</svg>
-
-<canvas id="canvas" width="1000px" height="1000px"></canvas>
 
 </html>
