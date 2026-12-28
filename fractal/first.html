@@ -22,21 +22,22 @@
             background: #fff;
         }
         #cvx {
-            width: min(500px, 100%);
-            height: auto;
-            transform: rotate(180deg);
+            display: block;
+            width: 100%;
+            height: min(600px, 100svh - 11rem);
+            min-height: 220px;
         }
     </style>
 </head>
 
 <body>
-    <canvas id="cvx" width=500 height=500 role="img" aria-label="A tree of black lines, each branch splitting in two"></canvas>
+    <canvas id="cvx" role="img" aria-label="A tree of black lines, each branch splitting in two"></canvas>
     <form class="lines" autocomplete="off">
         <label><input type="range" name="angle" min="0" max="120" step="0.5" value="22.5">Angle</label>
         <label><input type="range" name="reach" min="0.5" max="0.84" step="0.005" value="0.8">Length</label>
         <label><input type="range" name="splits" min="0" max="12" step="1" value="10">Splits</label>
     </form>
-    <script src="../static/js/line.js"></script>
+    <script src="../static/js/line.js?v=2"></script>
     <script>
         const degToRad = deg => deg * Math.PI / 180;
         const radToDeg = rad => deg * 180 / Math.PI;
@@ -51,9 +52,16 @@
 
         let c = document.getElementById('cvx');
         let ctx = c.getContext('2d');
-        // sharp on every screen; the drawing still thinks in 500 by 500
-        const dpr = Math.max(1, window.devicePixelRatio || 1);
-        c.width = c.height = 500 * dpr;
+        // the drawing has the whole width of the window, and is sharp on every screen
+        let dpr, wide, high;
+        function measure() {
+            dpr = Math.max(1, window.devicePixelRatio || 1);
+            wide = c.clientWidth;
+            high = c.clientHeight;
+            c.width = Math.round(wide * dpr);
+            c.height = Math.round(high * dpr);
+        }
+        measure();
         const lines = document.querySelector('.lines');
         const val = name => Number(lines.elements[name].value);
 
@@ -72,28 +80,46 @@
             // ctx.rect(i, y + c.height / 2, 2, 2);
         }
 
-        function branch(size, angle, scale, splits) {
-            let stroke = ctx.strokeRect(0, 0, 1, size);
+        // Collects every line as x1, y1, x2, y2, growing up from 0, 0
+        function branch(found, x, y, size, lean, angle, scale, splits) {
+            const x2 = x + Math.sin(lean) * size, y2 = y + Math.cos(lean) * size;
+            found.push(x, y, x2, y2);
             // how many times it still splits: 10 works well
-            if (splits < 1) return;
-            ctx.save();
-            ctx.translate(0, size);
-            ctx.rotate(-angle);
-            branch(size * scale, angle, scale, splits - 1);
-            ctx.rotate(2 * angle);
-            branch(size * scale, angle, scale, splits - 1);
-            ctx.restore();
+            if (splits < 1) return found;
+            branch(found, x2, y2, size * scale, lean - angle, angle, scale, splits - 1);
+            branch(found, x2, y2, size * scale, lean + angle, angle, scale, splits - 1);
+            return found;
         }
 
         yVals.reverse();
 
         // 8 is where the bounce comes to rest, on the angle the line is set to
         function drawTree(yVal) {
+            const found = branch([], 0, 0, 80, 0, degToRad(now.angle) * 8 / (8 + yVal), now.reach, val('splits'));
+            let side = 0, top = 0, low = 0;
+            for (let i = 2; i < found.length; i += 4) {
+                side = Math.max(side, Math.abs(found[i]));
+                top = Math.max(top, found[i + 1]);
+                low = Math.min(low, found[i + 1]);
+            }
+            // a tree too big for its place is drawn smaller, never cut
+            const edge = 12;
+            const fit = Math.min(1, (wide / 2 - edge) / side, (high - 2 * edge) / (top - low));
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, 500, 500);
-            ctx.translate(250, 0);
-            branch(80, degToRad(now.angle) * 8 / (8 + yVal), now.reach, val('splits'));
+            ctx.clearRect(0, 0, wide, high);
+            // the trunk stands on the bottom edge, lifted when branches hang below it
+            ctx.translate(wide / 2, high - edge + low * fit);
+            ctx.scale(fit, -fit);
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'square';
+            ctx.beginPath();
+            for (let i = 0; i < found.length; i += 4) {
+                ctx.moveTo(found[i], found[i + 1]);
+                ctx.lineTo(found[i + 2], found[i + 3]);
+            }
+            ctx.stroke();
         }
+        window.addEventListener('resize', () => { measure(); if (!yVals.length) drawTree(0); });
 
         // Moving a line swings the tree: it overshoots, then settles
         const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

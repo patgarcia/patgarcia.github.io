@@ -28,4 +28,4 @@ document.querySelectorAll('.lines label').forEach((block) => {
   block.addEventListener('click', (e) => e.preventDefault());
 });
 // the outline is for keyboards
-addEventListener('keydown', () => document.querySelector('.lines').classList.remove('byhand'));
+addEventListener('keydown', (e) => /^(Tab|Arrow|Home|End|Page)/.test(e.key) && document.querySelector('.lines').classList.remove('byhand'));
