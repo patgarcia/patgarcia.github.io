@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>The first fractal tree | Patricio Garcia</title>
     <link rel="icon" type="image/png" sizes="32x32" href="../static/img/favicon/favicon-32x32.png">
-    <link rel="stylesheet" href="../static/css/line.css">
+    <link rel="stylesheet" href="../static/css/line.css?v=2">
     <style>
         body {
             display: flex;
@@ -36,6 +36,7 @@
         <label><input type="range" name="reach" min="0.5" max="0.84" step="0.005" value="0.8">Length</label>
         <label><input type="range" name="splits" min="0" max="12" step="1" value="10">Splits</label>
     </form>
+    <script src="../static/js/line.js"></script>
     <script>
         const degToRad = deg => deg * Math.PI / 180;
         const radToDeg = rad => deg * 180 / Math.PI;
@@ -91,10 +92,29 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, 500, 500);
             ctx.translate(250, 0);
-            const rest = degToRad(val('angle'));
-            branch(80, rest * 8 / (8 + yVal), val("reach"), val('splits'));
+            branch(80, degToRad(now.angle) * 8 / (8 + yVal), now.reach, val('splits'));
         }
-        lines.addEventListener('input', () => { if (!yVals.length) drawTree(0); });
+
+        // Moving a line swings the tree: it overshoots, then settles
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const now = { angle: val('angle'), reach: val('reach') }, speed = { angle: 0, reach: 0 };
+        let swinging = 0, last = 0;
+        function swing(ms) {
+            const dt = last ? Math.min(0.032, (ms - last) / 1000) : 0.016;
+            last = ms;
+            let still = true;
+            for (const [name, tiny] of [['angle', 0.02], ['reach', 0.0002]]) {
+                const gap = val(name) - now[name];
+                if (calm || Math.abs(gap) + Math.abs(speed[name]) * 0.1 < tiny) { now[name] = val(name); speed[name] = 0; continue; }
+                speed[name] += (gap * 130 - speed[name] * 7) * dt;
+                now[name] += speed[name] * dt;
+                still = false;
+            }
+            now.reach = Math.min(0.86, now.reach);
+            if (!yVals.length) drawTree(0);
+            swinging = still ? 0 : requestAnimationFrame(swing);
+        }
+        lines.addEventListener('input', () => { if (!swinging) { last = 0; swinging = requestAnimationFrame(swing); } });
         lines.addEventListener('submit', e => e.preventDefault());
 
         window.onload = function() {
@@ -105,7 +125,7 @@
                     window.requestAnimationFrame(drawTreeBounce);
                 }
             }
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) yVals = [0];
+            if (calm) yVals = [0];
             window.requestAnimationFrame(drawTreeBounce);
         }
     </script>

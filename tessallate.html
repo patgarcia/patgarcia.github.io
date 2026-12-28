@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="./static/img/favicon/favicon-32x32.png">
     <script src="./static/js/two.min.js"></script>
     <link rel="stylesheet" href="./static/css/reset.css">
-    <link rel="stylesheet" href="./static/css/line.css">
+    <link rel="stylesheet" href="./static/css/line.css?v=2">
     <style>
         .two-container {
             opacity: 0;
@@ -19,7 +19,7 @@
         }
         
         .two-container svg path {
-            transition: fill .5s, transform .3s, opacity .05s;
+            transition: fill .5s;
             transform-origin: center center;
             transform-box: fill-box;
         }
@@ -37,6 +37,11 @@
             display: flow-root;
             overflow-x: hidden;
             color: #000;
+        }
+        
+        h1, #invert {
+            position: relative;
+            z-index: 1;
         }
         
         h1 {
@@ -73,6 +78,7 @@
     </form>
     <button type="button" id="invert" aria-pressed="false">Invert</button>
 </body>
+<script src="./static/js/line.js"></script>
 <script>
     
     /*======
@@ -491,6 +497,7 @@
 
     // Lay the triangles out from the first line, then centre them
     function layOut() {
+        const before = pieces;
         two.clear();
         window.scrollTo(0, 0);
         tessellateCounter = 0;
@@ -507,7 +514,68 @@
         const left = Math.min(...xs), right = Math.max(...xs);
         if (right - left < window.innerWidth) two.scene.translation.x = (window.innerWidth - left - right) / 2;
         two.update();
+
+        const shift = two.scene.translation.x;
+        pieces = Array.from(two.scene.children).map((path, i) => {
+            const piece = { path, x: path.translation.x + shift, y: path.translation.y, shift, vx: 0, vy: 0, vr: 0, ...temper(i) };
+            const old = before[i];
+            // px, py: where it is now. x, y: home.
+            if (old) Object.assign(piece, { px: old.px, py: old.py, pr: old.pr, vx: old.vx, vy: old.vy, vr: old.vr });
+            else { const [px, py, pr] = away(piece, burst); Object.assign(piece, { px, py, pr }); }
+            return piece;
+        });
+        // draw them where they are, not at home, or every redraw would flash the finished pattern
+        pieces.forEach(p => { p.path.translation.set(p.px - p.shift, p.py); p.path.rotation = p.pr; });
+        two.update();
     }
+
+    /*==============
+      THE EXPLOSION
+     ==============*/
+    // While a line is being moved the pieces burst apart; let go and they fly home.
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let pieces = [], burst = 0, holdUntil = 0, held = false;
+    // Every piece has its own way of flying, and keeps it
+    const tempers = [];
+    const temper = i => tempers[i] ||= {
+        far: 0.35 + Math.random() * 0.9,
+        spin: (Math.random() - 0.5) * 7,
+        stray: (Math.random() - 0.5) * 1.6,
+        pull: 45 + Math.random() * 110,
+    };
+    const away = (p, k) => {
+        const angle = Math.atan2(p.y - two.height / 2, p.x - two.width / 2) + p.stray;
+        const far = p.far * k * Math.min(520, 160 + two.width * 0.3);
+        return [p.x + Math.cos(angle) * far, p.y + Math.sin(angle) * far, p.spin * k];
+    };
+    const explode = amount => {
+        if (calm) return;
+        burst = Math.min(1, burst + amount);
+        holdUntil = performance.now() + 220;
+    };
+    let last = performance.now();
+    const fly = now => {
+        requestAnimationFrame(fly);
+        const dt = Math.min(0.032, (now - last) / 1000);
+        last = now;
+        // a held but resting line keeps them hovering a little; a dropped one lets them home
+        if (now > holdUntil) burst += ((held ? Math.min(burst, 0.22) : 0) - burst) * (1 - Math.exp(-dt * 7));
+        if (burst < 0.002) burst = 0;
+        for (const p of pieces) {
+            const [tx, ty, tr] = away(p, burst), drag = Math.sqrt(p.pull) * 1.15;
+            if (!burst && Math.abs(tx - p.px) + Math.abs(ty - p.py) + Math.abs(tr - p.pr) * 40 + Math.abs(p.vx) + Math.abs(p.vy) < 0.4) {
+                if (p.home) continue;
+                p.px = tx; p.py = ty; p.pr = 0; p.vx = p.vy = p.vr = 0; p.home = true;
+            } else {
+                p.home = false;
+                p.vx += ((tx - p.px) * p.pull - p.vx * drag) * dt; p.px += p.vx * dt;
+                p.vy += ((ty - p.py) * p.pull - p.vy * drag) * dt; p.py += p.vy * dt;
+                p.vr += ((tr - p.pr) * p.pull - p.vr * drag) * dt; p.pr += p.vr * dt;
+            }
+            p.path.translation.set(p.px - p.shift, p.py);
+            p.path.rotation = p.pr;
+        }
+    };
     layOut();
 
 
@@ -539,7 +607,15 @@
     const reveal = () => two.scene.children.forEach(child => child._renderer.elem.style.opacity = 1);
     let waiting = 0;
     lines.addEventListener('submit', e => e.preventDefault());
+    const was = {};
+    Array.from(lines.elements).forEach(input => was[input.name] = Number(input.value));
+    lines.addEventListener('pointerdown', () => { held = true; explode(0.12); });
+    ['pointerup', 'pointercancel'].forEach(type => window.addEventListener(type, () => held = false));
     lines.addEventListener('input', e => {
+        const { name, value, min, max } = e.target;
+        // the further the circle travels, the bigger the blast
+        explode(0.1 + 5 * Math.abs(value - was[name]) / (max - min));
+        was[name] = Number(value);
         if (e.target.name === 'color') {
             two.scene.children.forEach((child, i) => {
                 child.color = inverted ? invertColors(colorAt(i)) : colorAt(i);
@@ -566,14 +642,13 @@
         // Two container top margin and children downpour
         let container = document.querySelector('.two-container');
         container.style.marginTop = '48px';
-        two.scene.children.forEach(child => {
-            let currentTranslationY = child.translation.y;
-            child.translation.y = -(Math.random() * 200) - 200;
-            setTimeout(() => {
-                child.translation.y = currentTranslationY;
-                child._renderer.elem.style.opacity = 1;
-            }, Math.random() * 300 + 200);
+        // the opening downpour
+        pieces.forEach(p => {
+            if (!calm) p.py = p.y - 250 - Math.random() * 350;
+            setTimeout(() => p.path._renderer.elem.style.opacity = 1, calm ? 0 : Math.random() * 300);
         });
+        last = performance.now();
+        requestAnimationFrame(fly);
         container.style.opacity = 1;
     }
 </script>
